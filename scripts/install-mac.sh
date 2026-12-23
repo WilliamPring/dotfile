@@ -34,17 +34,22 @@ fi
 # ── 2. CLI tools ───────────────────────────────────────────────────────────────
 info "Installing CLI packages..."
 brew install \
+  bat \
+  eza \
   fd \
   fastfetch \
   fzf \
   git \
+  git-delta \
   htop \
   imagemagick \
   jq \
+  lazygit \
   newsboat \
   poppler \
   ranger \
   resvg \
+  ripgrep \
   starship \
   tmux \
   vim \

@@ -4,6 +4,7 @@ autorandr
 awesome
 base
 base-devel
+bat
 bitwarden
 brave-bin
 carla
@@ -16,6 +17,7 @@ easyeffects
 edk2-ovmf
 efibootmgr
 exo
+eza
 fastfetch
 fd
 feh
@@ -23,6 +25,7 @@ firefox
 fzf
 garcon
 git
+git-delta
 gnome-screenshot
 gst-plugin-pipewire
 htop
@@ -36,6 +39,7 @@ iwd
 jq
 kitty
 lact
+lazygit
 lib32-vulkan-radeon
 libpulse
 lightdm
@@ -65,6 +69,7 @@ qemu-full
 qpwgraph
 ranger
 resvg
+ripgrep
 rofi
 rust
 ryujinx-git

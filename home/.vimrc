@@ -1,164 +1,193 @@
-" URL: https://vim.wikia.com/wiki/Example_vimrc
-" Authors: https://vim.wikia.com/wiki/Vim_on_Libera_Chat
-" Description: A minimal, but feature rich, example .vimrc. If you are a
-"              newbie, basing your first .vimrc on this file is a good choice.
-"              If you're a more advanced user, building your own .vimrc based
-"              on this file is still a good idea.
+" ~/.vimrc — shared between Arch and macOS.
+" Plugins are managed by vim-plug, which installs itself on first launch.
+" Leader is <Space>. Key reference at the bottom of this file.
+
+set nocompatible
+let mapleader = " "
+let maplocalleader = " "
 
 "------------------------------------------------------------
-" Features {{{1
-"
-" These options and commands enable some very useful features in Vim, that
-" no user should have to live without.
+" Plugins {{{1
 
-" Set 'nocompatible' to ward off unexpected things that your distro might
-" have made, as well as sanely reset options when re-sourcing .vimrc
-set nocompatible
-" Attempt to determine the type of a file based on its name and possibly its
-" contents. Use this to allow intelligent auto-indenting for each filetype,
-" and for plugins that are filetype specific.
-if has('filetype')
-  filetype indent plugin on
+let s:plug = expand('~/.vim/autoload/plug.vim')
+if empty(glob(s:plug)) && executable('curl')
+  silent execute '!curl -fsLo ' . s:plug . ' --create-dirs '
+        \ . 'https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
+  autocmd VimEnter * PlugInstall --sync | source $MYVIMRC
 endif
 
-" Enable syntax highlighting
-if has('syntax')
+if filereadable(s:plug)
+  call plug#begin('~/.vim/plugged')
+  " Navigation
+  Plug 'junegunn/fzf'                     " uses the fzf binary on PATH
+  Plug 'junegunn/fzf.vim'                 " :Files :Rg :Buffers ...
+  Plug 'christoomey/vim-tmux-navigator'   " C-h/j/k/l across vim splits + tmux panes
+  " Editing
+  Plug 'tpope/vim-surround'               " cs"' ds( ysiw]
+  Plug 'tpope/vim-commentary'             " gcc / gc{motion}
+  Plug 'tpope/vim-repeat'                 " . works with plugin maps
+  Plug 'tpope/vim-sleuth'                 " detect indent per file
+  " Git
+  Plug 'tpope/vim-fugitive'
+  Plug 'airblade/vim-gitgutter'
+  " LSP + completion (:LspInstallServer in a buffer to add a language server)
+  Plug 'prabirshrestha/vim-lsp'
+  Plug 'mattn/vim-lsp-settings'
+  Plug 'prabirshrestha/asyncomplete.vim'
+  Plug 'prabirshrestha/asyncomplete-lsp.vim'
+  " Look
+  Plug 'catppuccin/vim', { 'as': 'catppuccin' }
+  call plug#end()
+else
+  filetype plugin indent on
   syntax on
 endif
 
 "------------------------------------------------------------
-" Must have options {{{1
-"
-" These are highly recommended options.
+" Options {{{1
 
-" Vim with default settings does not allow easy switching between multiple files
-" in the same editor window. Users can use multiple split windows or multiple
-" tab pages to edit multiple files, but it is still best to enable an option to
-" allow easier switching between files.
-"
-" One such option is the 'hidden' option, which allows you to re-use the same
-" window and switch from an unsaved buffer without saving it first. Also allows
-" you to keep an undo history for multiple files when re-using the same window
-" in this way. Note that using persistent undo also lets you undo in multiple
-" files even in the same window, but is less efficient and is actually designed
-" for keeping undo history after closing Vim entirely. Vim will complain if you
-" try to quit without saving, and swap files will keep you safe if your computer
-" crashes.
-set hidden
-
-" Note that not everyone likes working this way (with the hidden option).
-" Alternatives include using tabs or split windows instead of re-using the same
-" window as mentioned above, and/or either of the following options:
-" set confirm
-" set autowriteall
-
-" Better command-line completion
-set wildmenu
-
-" Show partial commands in the last line of the screen
+set hidden confirm
+set wildmenu wildmode=longest:full,full
 set showcmd
-
-" Highlight searches (use <C-L> to temporarily turn off highlighting; see the
-" mapping of <C-L> below)
-set hlsearch
-
-" Modelines have historically been a source of security vulnerabilities. As
-" such, it may be a good idea to disable them and use the securemodelines
-" script, <http://www.vim.org/scripts/script.php?script_id=1876>.
-" set nomodeline
-
-
-"------------------------------------------------------------
-" Usability options {{{1
-"
-" These are options that users frequently set in their .vimrc. Some of them
-" change Vim's behaviour in ways which deviate from the true Vi way, but
-" which are considered to add usability. Which, if any, of these options to
-" use is very much a personal preference, but they are harmless.
-
-" Use case insensitive search, except when using capital letters
-set ignorecase
-
-" Allow backspacing over autoindent, line breaks and start of insert action
+set hlsearch incsearch ignorecase smartcase
 set backspace=indent,eol,start
-
-" When opening a new line and no filetype-specific indenting is enabled, keep
-" the same indent as the line you're currently on. Useful for READMEs, etc.
-set autoindent
+set autoindent nostartofline
+set ruler laststatus=2
+set visualbell t_vb=
+set mouse=a
+set number relativenumber
 set cursorline
-set cursorcolumn
-" Stop certain movements from always going to the first character of a line.
-" While this behaviour deviates from that of Vi, it does what most users
-" coming from other editors would expect.
-set nostartofline
+set scrolloff=8 sidescrolloff=8
+set signcolumn=yes
+set updatetime=300
+set splitright splitbelow
+set timeout timeoutlen=500 ttimeout ttimeoutlen=10
+set shortmess+=c
 
-" Display the cursor position on the last line of the screen or in the status
-" line of a window
-set ruler
+" 4-space indent by default (vim-sleuth adjusts per file)
+set shiftwidth=4 softtabstop=4 expandtab
 
-" Always display the status line, even if only one window is displayed
-set laststatus=2
-
-" Instead of failing a command because of unsaved changes, instead raise a
-" dialogue asking if you wish to save changed files.
-set confirm
-
-" Use visual bell instead of beeping when doing something wrong
-set visualbell
-
-" And reset the terminal code for the visual bell. If visualbell is set, and
-" this line is also included, vim will neither flash nor beep. If visualbell
-" is unset, this does nothing.
-set t_vb=
-
-" Enable use of the mouse for all modes
-if has('mouse')
-  set mouse=a
+" Yank/paste through the system clipboard
+if has('clipboard')
+  if has('unnamedplus')
+    set clipboard=unnamed,unnamedplus
+  else
+    set clipboard=unnamed
+  endif
 endif
 
-" Set the command window height to 2 lines, to avoid many cases of having to
-" "press <Enter> to continue"
-set cmdheight=2
+" Persistent undo; keep swap/backup files out of the working tree
+let s:data = expand('~/.vim/data')
+for s:d in ['undo', 'swap', 'backup']
+  if !isdirectory(s:data . '/' . s:d)
+    call mkdir(s:data . '/' . s:d, 'p', 0700)
+  endif
+endfor
+let &undodir   = s:data . '/undo//'
+let &directory = s:data . '/swap//'
+let &backupdir = s:data . '/backup//'
+set undofile
 
-" Display line numbers on the left
-set number
+" Cursor: bar in insert, underline in replace, block in normal
+let &t_SI = "\e[6 q"
+let &t_SR = "\e[4 q"
+let &t_EI = "\e[2 q"
 
-" Quickly time out on keycodes, but never time out on mappings
-set notimeout ttimeout ttimeoutlen=200
+" True colour only where the terminal supports it (kitty, iTerm; not urxvt)
+if has('termguicolors') && $COLORTERM =~# 'truecolor\|24bit'
+  if &term =~# 'tmux\|screen'
+    let &t_8f = "\<Esc>[38;2;%lu;%lu;%lum"
+    let &t_8b = "\<Esc>[48;2;%lu;%lu;%lum"
+  endif
+  set termguicolors
+endif
+silent! colorscheme catppuccin_mocha
 
-" Use <F11> to toggle between 'paste' and 'nopaste'
-set pastetoggle=<F11>
+set statusline=\ %f\ %m%r%h%w
+set statusline+=%=%{exists('*FugitiveHead')&&FugitiveHead()!=''?'\ '.FugitiveHead().'\ ':''}
+set statusline+=\ %y\ %l:%c\ %p%%\
 
-
-"------------------------------------------------------------
-" Indentation options {{{1
-"
-" Indentation settings according to personal preference.
-
-" Indentation settings for using 4 spaces instead of tabs.
-" Do not change 'tabstop' from its default value of 8 with this setup.
-set shiftwidth=4
-set softtabstop=4
-set expandtab
-
-" Indentation settings for using hard tabs for indent. Display tabs as
-" four characters wide.
-"set shiftwidth=4
-"set tabstop=4
-
+let g:netrw_banner = 0
+let g:netrw_liststyle = 3
 
 "------------------------------------------------------------
 " Mappings {{{1
-"
-" Useful mappings
 
-" Map Y to act like D and C, i.e. to yank until EOL, rather than act as yy,
-" which is the default
-map Y y$
+nnoremap Y y$
+nnoremap <leader>w :w<CR>
+nnoremap <leader>q :q<CR>
+nnoremap <silent> <leader>/ :nohlsearch<CR>
+nnoremap <leader>e :Explore<CR>
 
-" Map <C-L> (redraw screen) to also turn off search highlighting until the
-" next search
-nnoremap <C-L> :nohl<CR><C-L>
+" Keep cursor centred when jumping
+nnoremap n nzzzv
+nnoremap N Nzzzv
+nnoremap <C-d> <C-d>zz
+nnoremap <C-u> <C-u>zz
+
+" Visual: move lines, keep selection on indent, paste without clobbering
+xnoremap J :m '>+1<CR>gv=gv
+xnoremap K :m '<-2<CR>gv=gv
+xnoremap < <gv
+xnoremap > >gv
+xnoremap <leader>p "_dP
+
+" Buffers / quickfix
+nnoremap <silent> ]b :bnext<CR>
+nnoremap <silent> [b :bprevious<CR>
+nnoremap <silent> ]q :cnext<CR>
+nnoremap <silent> [q :cprevious<CR>
+nnoremap <silent> <leader>bd :bdelete<CR>
+
+" fzf (respects $FZF_DEFAULT_COMMAND from .zshrc)
+nnoremap <leader>ff :Files<CR>
+nnoremap <leader>fg :Rg<CR>
+nnoremap <leader>fb :Buffers<CR>
+nnoremap <leader>fh :History<CR>
+nnoremap <leader>fl :BLines<CR>
+nnoremap <leader>fw :Rg <C-r><C-w><CR>
+
+" Git
+nnoremap <leader>gs :Git<CR>
+nnoremap <leader>gb :Git blame<CR>
+nnoremap <leader>gd :Gdiffsplit<CR>
+nnoremap <leader>gl :Git log --oneline<CR>
+" ]c / [c jump between hunks (gitgutter), <leader>hp previews, <leader>hu undoes
+
+" LSP: buffer-local maps once a server attaches
+function! s:on_lsp_buffer_enabled() abort
+  setlocal omnifunc=lsp#complete
+  nmap <buffer> gd <plug>(lsp-definition)
+  nmap <buffer> gr <plug>(lsp-references)
+  nmap <buffer> gi <plug>(lsp-implementation)
+  nmap <buffer> gy <plug>(lsp-type-definition)
+  nmap <buffer> K  <plug>(lsp-hover)
+  nmap <buffer> [g <plug>(lsp-previous-diagnostic)
+  nmap <buffer> ]g <plug>(lsp-next-diagnostic)
+  nmap <buffer> <leader>rn <plug>(lsp-rename)
+  nmap <buffer> <leader>ca <plug>(lsp-code-action-float)
+  nmap <buffer> <leader>lf <plug>(lsp-document-format)
+endfunction
+augroup lsp_install
+  autocmd!
+  autocmd User lsp_buffer_enabled call s:on_lsp_buffer_enabled()
+augroup END
+let g:lsp_diagnostics_echo_cursor = 1
+
+" Completion popup: Tab/S-Tab to cycle, Enter to accept
+inoremap <expr> <Tab>   pumvisible() ? "\<C-n>" : "\<Tab>"
+inoremap <expr> <S-Tab> pumvisible() ? "\<C-p>" : "\<S-Tab>"
+inoremap <expr> <CR>    pumvisible() ? "\<C-y>" : "\<CR>"
 
 "------------------------------------------------------------
-
+" Key reference {{{1
+"
+"   <C-h/j/k/l>    move between splits AND tmux panes
+"   <Space>ff/fg   find file / ripgrep project     <Space>fb  buffers
+"   <Space>fw      ripgrep word under cursor       <Space>fh  recent files
+"   <Space>gs      git status (fugitive)           ]c / [c    next/prev hunk
+"   gd gr gi K     LSP definition/refs/impl/hover  <Space>rn  rename
+"   gcc            comment line                    cs"'       change surround
+"   <Space>/       clear search highlight          <Space>e   file explorer
+"
+" vim: foldmethod=marker

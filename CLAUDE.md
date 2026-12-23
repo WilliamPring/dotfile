@@ -1,6 +1,6 @@
 # Dotfiles Repo
 
-Arch Linux dotfiles for an i3-based desktop.
+Arch Linux dotfiles for an i3-based desktop, with macOS terminal setup support.
 
 ## Layout
 
@@ -9,20 +9,21 @@ home/               → deploys to ~/  (.zshrc, .vimrc, .tmux.conf, .xinitrc, .x
 .config/            → deploys to ~/.config/
 background/         → wallpapers deployed to /media/background/
 antigen.zsh         → zsh plugin manager binary
-cp.sh               → capture: syncs ~ and ~/.config into this repo (run before committing)
-deploy.sh           → restore: deploys repo files back to ~ and ~/.config (use on fresh machine)
-scripts/install.sh  → full fresh Arch install (pacman + AUR)
-scripts/pkglist.txt       → 112 explicit pacman packages
-scripts/pkglist-aur.txt   → 8 AUR packages
+cp.sh                    → capture: syncs ~ and ~/.config into this repo (run before committing)
+deploy.sh                → restore: deploys repo files back to ~ and ~/.config (use on fresh machine)
+scripts/install.sh       → full fresh Arch Linux install (pacman + AUR)
+scripts/install-mac.sh   → macOS terminal environment setup (Homebrew + select dotfiles)
+scripts/pkglist.txt      → 117 explicit pacman packages
+scripts/pkglist-aur.txt  → 8 AUR packages
 ```
 
 ## Key Config Files
 
 | File | Purpose |
 |------|---------|
-| `home/.zshrc` | Zsh (Starship prompt, Antigen plugins, aliases) |
-| `home/.vimrc` | Vim (4-space indent, mouse, line numbers) |
-| `home/.tmux.conf` | Tmux (prefix=Ctrl-a, vim keys, TPM, session restore) |
+| `home/.zshrc` | Zsh (vi mode, Starship, Antigen, fzf/zoxide/bat/eza); sources untracked `~/.zshrc.local` for secrets and machine-specific settings |
+| `home/.vimrc` | Vim (leader=Space, vim-plug auto-bootstrap, fzf.vim, vim-lsp, fugitive, tmux-navigator; key reference at bottom of file) |
+| `home/.tmux.conf` | Tmux (prefix=Ctrl-a, vim keys, vim-tmux-navigator, tmux-yank, TPM, session restore) |
 | `home/.xinitrc` | Multi-monitor setup, launches i3 |
 | `home/.xprofile` | X env vars, executed by display manager |
 | `home/.Xresources` | urxvt config (Catppuccin-ish colors, transparency) |
@@ -78,7 +79,7 @@ The inverse of `cp.sh`. Copies files from the repo back to `~` and `~/.config/`.
 - **WM**: i3 + i3status-rust
 - **Shell**: zsh + Starship + Antigen
 - **Terminal**: urxvt (rxvt-unicode), kitty
-- **Editor**: Vim
+- **Editor**: Vim, VS Code
 - **Audio**: PipeWire + EasyEffects + Jack
 - **Distro**: Arch Linux (pacman + yay for AUR)
 - **Security**: Mullvad VPN, Bitwarden, KeePassXC
@@ -86,6 +87,8 @@ The inverse of `cp.sh`. Copies files from the repo back to `~` and `~/.config/`.
 
 ## User Preferences
 
+- Editors: Vim and VS Code only
+- Never put secrets in tracked files; they go in `~/.zshrc.local`
 - Vim-style keybindings everywhere (i3, tmux, shell)
 - i3 Mod key = Alt
 - Multi-monitor: HDMI-0 primary, DVI-D-0 right, DP-0 left
@@ -101,8 +104,17 @@ The inverse of `cp.sh`. Copies files from the repo back to `~` and `~/.config/`.
 
 ### Fresh machine setup
 
-1. Run `scripts/install.sh` (installs pacman + AUR packages)
-2. Clone this repo
-3. Run `./deploy.sh --dry-run` to review
-4. Run `./deploy.sh` to deploy all dotfiles
-5. `source ~/.zshrc` to reload shell
+**Arch Linux:**
+1. Run `scripts/install.sh` (installs pacman + AUR packages, deploys all dotfiles)
+2. Follow post-install steps shown by the script
+
+**macOS:**
+1. Clone this repo
+2. Run `scripts/install-mac.sh` (installs Homebrew, CLI tools, deploys terminal-compatible dotfiles)
+3. Follow post-install steps shown by the script
+4. `source ~/.zshrc` to reload shell
+
+**Manual deploy (any platform):**
+1. Run `./deploy.sh --dry-run` to preview
+2. Run `./deploy.sh` to deploy all repo dotfiles
+3. Note: Linux-specific configs (i3, PipeWire, systemd, etc.) are skipped on macOS
