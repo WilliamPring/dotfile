@@ -1,0 +1,32 @@
+[
+  {
+    "app": "bitwarden",
+    "exec": "bitwarden-desktop %u",
+    "timestamp": 1798084944
+  },
+  {
+    "app": "brave-origin-nightly",
+    "exec": "/usr/bin/brave-origin-nightly %U",
+    "timestamp": 1798124846
+  },
+  {
+    "app": "brave-browser",
+    "exec": "brave %U",
+    "timestamp": 1798125010
+  },
+  {
+    "app": "bitwarden",
+    "exec": "bitwarden-desktop %u",
+    "timestamp": 1798147018
+  },
+  {
+    "app": "xfce4-run",
+    "exec": "xfce4-appfinder --collapsed",
+    "timestamp": 1798148089
+  },
+  {
+    "app": "bitwarden",
+    "exec": "bitwarden-desktop %u",
+    "timestamp": 1798164182
+  }
+]
