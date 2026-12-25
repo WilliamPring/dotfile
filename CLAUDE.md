@@ -45,6 +45,7 @@ and the `.chezmoi*` files are templates).
 | `home/dot_config/aerospace/` | `~/.config/aerospace/` | macOS tiling WM, keys mirror i3 |
 | `home/dot_config/kitty/` | `~/.config/kitty/` | Kitty terminal |
 | `home/dot_config/vim/coc-settings.json` | `~/.config/vim/` | coc.nvim settings |
+| `home/dot_local/bin/executable_dots` | `~/.local/bin/dots` | Track/sync helper (scan, track, add, sync) |
 
 Also under `home/dot_config/`: i3status-rust, i3-resurrect, starship.toml, mpv,
 newsboat, easyeffects, patchbay, jack_mixer, keyboard (Via layouts), htop,
@@ -52,33 +53,30 @@ autostart, systemd.
 
 ## Workflow
 
+`dots` (`home/dot_local/bin/executable_dots` → `~/.local/bin/dots`) wraps
+chezmoi + git; README.md documents it for the user.
+
 ### Changing a dotfile
 
-Either edit in the repo and apply:
-
-```bash
-vim home/dot_zshrc
-chezmoi diff          # preview
-chezmoi apply         # write to ~
-```
-
-or edit the live file and pull it back into the repo:
-
-```bash
-vim ~/.zshrc
-chezmoi re-add        # copies changed managed files back into home/
-```
-
-Then commit and push. On the other machine: `chezmoi update` (git pull + apply).
+Edit the live file, then `dots sync` (chezmoi re-add → git commit → pull
+--rebase → chezmoi apply → push). Or edit in the repo and `chezmoi apply`.
+`~/.config/git/config` is a template: edit `home/dot_config/git/config.tmpl`.
 
 ### Tracking a new file
 
 ```bash
-chezmoi add ~/.config/foo          # copies it into home/dot_config/foo
-chezmoi unmanaged ~/.config        # list ~/.config entries that aren't tracked
+dots scan                    # untracked configs: safe vs needs a look
+dots track                   # pick which to track (OS-only goes into .chezmoiignore)
+dots add [--linux|--mac] ~/.config/foo
 ```
 
-If the new file is Linux-only or macOS-only, add it to `home/.chezmoiignore`.
+`home/.chezmoiignore` has the OS lists (new entries are inserted above the
+`# end of Linux-only list` / `# end of macOS-only list` markers, which `dots`
+depends on) and an unconditional never-track list (tokens, browser profiles,
+caches). `[add] secrets = "error"` in `.chezmoi.toml.tmpl` makes chezmoi refuse
+files that look like they hold secrets. chezmoi runs in its default copy mode,
+not symlink mode: symlink mode loses edits from apps that save by replacing the
+file (tested).
 
 ### Fresh machine
 

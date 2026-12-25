@@ -45,4 +45,5 @@ echo
 info "Done. Open a new terminal (kitty) to load the new shell."
 echo "    Vim installs its coc extensions the first time it starts."
 echo "    AeroSpace: open it once from /Applications and allow Accessibility access."
-echo "    Later: edit with 'chezmoi edit <file>' or in the repo, then 'chezmoi apply'."
+echo "    Later: edit configs as usual, then 'dots sync' to save and share them."
+echo "    New app? 'dots scan' lists untracked configs, 'dots track' adds them."

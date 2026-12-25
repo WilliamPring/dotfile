@@ -1,8 +1,9 @@
-# Paths (relative to ~) that chezmoi leaves alone on this machine.
+# Paths (relative to ~) that chezmoi leaves alone.
 # This file is a template: the OS checks pick what each machine gets.
+# `dots add --linux` / `--mac` adds entries to the OS lists for you.
 
 {{- if ne .chezmoi.os "linux" }}
-# Linux desktop (X11, i3, PipeWire)
+# Linux desktop (X11, i3, PipeWire): not on the Mac
 .Xresources
 .xinitrc
 .xprofile
@@ -16,9 +17,67 @@
 .config/patchbay
 .config/pavucontrol.ini
 .config/systemd
+# end of Linux-only list
 {{- end }}
 
 {{- if ne .chezmoi.os "darwin" }}
-# macOS only
+# macOS only: not on Linux
 .config/aerospace
+# end of macOS-only list
 {{- end }}
+
+# ---------------------------------------------------------------------------
+# Never track, on any machine: logins, tokens, keys, browser and chat
+# profiles, caches. chezmoi refuses to add these and `dots scan` never
+# suggests them. Add a line here for anything else that should stay local.
+# ---------------------------------------------------------------------------
+.config/chezmoi
+.config/git/config.local
+
+# Accounts, tokens and keys
+.config/gh
+.config/github-copilot
+.config/glab-cli
+.config/gcloud
+.config/op
+.config/rclone
+.config/configstore
+.config/Bitwarden
+.config/Bitwarden CLI
+.config/Mullvad VPN
+.config/keybase
+.config/sops
+.config/kdeconnect
+.config/obs-studio
+.config/Ryujinx
+
+# Browsers, chat and Electron apps (profiles, cookies, caches)
+.config/BraveSoftware
+.config/google-chrome
+.config/chromium
+.config/mozilla
+.config/Code
+.config/Code - OSS
+.config/VSCodium
+.config/Cursor
+.config/Claude
+.config/discord
+.config/Slack
+.config/Signal
+.config/Element
+.config/Electron
+.config/obsidian
+.config/Postman
+.config/copyq
+
+# App state and caches
+.config/coc
+.config/dconf
+.config/libvirt
+.config/pulse
+.config/session
+**/[Cc]ache
+**/*.log
+**/*.db
+**/*.sqlite*
+**/*_history

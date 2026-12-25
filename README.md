@@ -45,15 +45,81 @@ Options: `--yes` (don't ask), `--no-packages` (dotfiles only), `--help`.
 Vim installs its coc extensions (tsserver, json, pyright, go) the first time
 it starts.
 
-## Day to day
+## Day to day: the `dots` command
+
+`dots` (installed to `~/.local/bin/dots`) wraps chezmoi and git so you rarely
+need either directly. Run it from any folder.
 
 ```bash
-chezmoi diff              # what would change in ~
-chezmoi apply             # write repo → ~
-chezmoi re-add            # pull edits made in ~ back into the repo
-chezmoi add ~/.config/x   # start tracking something new
-chezmoi update            # git pull + apply (on the other machine)
-chezmoi unmanaged ~/.config   # what in ~/.config isn't tracked
+dots status          # what you changed, what's not pushed, what's untracked
+dots sync            # save edits → commit → pull the other machine's → apply → push
+dots scan            # list configs in ~/.config that aren't tracked yet
+dots track           # go through them and pick which to track
+dots add ~/.config/x # track one thing (any path in ~)
+dots forget ~/.config/x   # stop tracking (the file in ~ stays)
+dots diff            # what applying the repo would change in ~
+dots cd              # shell in the repo
+```
+
+### Editing a config
+
+Edit the real file as usual (`vim ~/.zshrc`, or let the app save its settings),
+then run `dots sync`. That copies your edits into the repo, commits, pulls
+anything new from the other machine, applies it, and pushes. Run `dots sync` on
+the other machine to get the change.
+
+Don't edit `~/.config/git/config` directly: it's generated from
+`home/dot_config/git/config.tmpl`. Use `chezmoi edit ~/.config/git/config`, or
+put machine-only settings in `~/.config/git/config.local`.
+
+### Tracking a new app
+
+```bash
+dots scan
+```
+
+```
+Looks safe to track (3):
+  .config/lazygit                          1 files, 4 KB
+  .config/yazi                             2 files, 8 KB
+  .config/yazi/keymap.toml                 4 KB          ← new file in a tracked folder
+Needs a look first (1):
+  .config/foo                              may hold a secret: .config/foo/auth.conf
+```
+
+Then `dots track` asks about each safe one:
+
+- **Both machines**: the default for cross-platform apps (yazi, lazygit, btop,
+  kitty, starship, nvim...) and files straight in `~` (`.inputrc`, `.bashrc`).
+- **This OS only**: the default for everything else, so a Linux desktop app's
+  config never lands on the Mac. It adds the path to the OS list in
+  `home/.chezmoiignore`.
+
+`dots track --all` takes the defaults without asking. Then `dots sync`.
+
+For one path: `dots add ~/.config/x` (both machines), or
+`dots add --linux` / `--mac` / `--this-os ~/.config/x`.
+
+### What never gets tracked
+
+- The **never-track list** at the bottom of `home/.chezmoiignore`: logins and
+  tokens (`gh`, Bitwarden, Mullvad, gcloud...), browser and chat profiles,
+  caches, `*.db`, `*.log`. `dots scan` never suggests these and chezmoi refuses
+  to add them. Add a line for anything else that should stay local.
+- **Secrets**: chezmoi scans every file it adds and refuses ones that look like
+  a password, token or private key (`[add] secrets = "error"`). `dots scan` also
+  flags large folders, binary files and anything that looks like a secret under
+  "Needs a look first".
+
+### Under the hood
+
+`dots` uses plain chezmoi, so these all still work:
+
+```bash
+chezmoi diff / apply      # preview / write repo → ~
+chezmoi re-add            # copy edits in ~ back into the repo
+chezmoi update            # git pull + apply
+chezmoi unmanaged ~/.config
 topgrade                  # update pacman/AUR or brew, mise, plugins
 ```
 
@@ -72,7 +138,8 @@ home/                      chezmoi source (see .chezmoiroot)
   dot_vimrc, dot_tmux.conf, dot_xinitrc, dot_xprofile, dot_Xresources, dot_bash_profile
   dot_config/              → ~/.config/
   .chezmoi.toml.tmpl       per-machine questions
-  .chezmoiignore           per-OS exclusions
+  .chezmoiignore           per-OS lists + never-track list
+  dot_local/bin/executable_dots  → ~/.local/bin/dots
   .chezmoiexternal.toml    git repos chezmoi clones
 background/background/     wallpapers
 scripts/                   install.sh, install-mac.sh, lib.sh, package lists

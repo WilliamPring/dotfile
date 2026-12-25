@@ -1,0 +1,351 @@
+#!/usr/bin/env bash
+# dots: track configs and keep both machines in sync, on top of chezmoi.
+#
+#   dots status            what you changed here, what's not pushed, what's untracked
+#   dots scan              list configs in ~/.config that aren't tracked yet
+#   dots track [--all]     start tracking the safe ones (asks for each, or --all)
+#   dots add [--linux|--mac|--this-os] PATH...
+#                          track specific files or folders; an OS flag keeps them
+#                          off the other machine
+#   dots forget PATH...    stop tracking (your file stays where it is)
+#   dots sync [MESSAGE]    save your edits into the repo, commit, pull, apply, push
+#   dots diff              what `chezmoi apply` would change in ~
+#   dots cd                open a shell in the repo
+#
+# Things on the never-track list in home/.chezmoiignore (logins, tokens, browser
+# profiles, caches) are never suggested, and chezmoi refuses to add them. chezmoi
+# also blocks any file that looks like it holds a password, token or key.
+set -euo pipefail
+
+# Single files in ~ worth offering, besides everything in ~/.config.
+HOME_FILES=".bashrc .bash_aliases .profile .inputrc .editorconfig .ripgreprc .curlrc .Xmodmap"
+
+# Apps whose config is the same on Linux and macOS: tracked for both by default.
+# Anything else defaults to "this OS only", so Linux desktop configs stay off the Mac.
+CROSS_PLATFORM=" alacritty atuin bat btop direnv eza fish gh ghostty git helix htop k9s kitty \
+lazygit lsd mise newsboat nvim starship.toml tealdeer tmux wezterm yazi zed zellij "
+
+# Untracked folders bigger than this, or with more files, need a look first.
+MAX_KB=1024
+MAX_FILES=200
+
+info() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m==>\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[1;31m==>\033[0m %s\n' "$*" >&2; exit 1; }
+
+command -v chezmoi >/dev/null || die "chezmoi isn't installed."
+SRC=$(chezmoi source-path 2>/dev/null) || die "chezmoi isn't set up yet: run scripts/install.sh (Arch) or scripts/install-mac.sh (macOS) from the dotfiles repo."
+REPO=$(git -C "$SRC" rev-parse --show-toplevel)
+IGNORE="$SRC/.chezmoiignore"
+
+case "$(uname -s)" in
+  Linux)  THIS_OS=linux ;;
+  Darwin) THIS_OS=mac ;;
+  *)      THIS_OS=other ;;
+esac
+
+usage() { sed -n '2,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'; }
+
+# ---------------------------------------------------------------------------
+# Finding untracked configs
+# ---------------------------------------------------------------------------
+
+# Paths (relative to ~) that exist but chezmoi doesn't manage or ignore. Inside a
+# tracked folder this lists new files; elsewhere it lists whole untracked folders.
+candidates() {
+  [ -d "$HOME/.config" ] && chezmoi unmanaged "$HOME/.config"
+  local f
+  for f in $HOME_FILES; do
+    if [ -e "$HOME/$f" ] || [ -L "$HOME/$f" ]; then chezmoi unmanaged "$HOME/$f"; fi
+  done
+}
+
+# Why a path needs a look before tracking; prints nothing if it looks safe.
+review_reason() {
+  local full="$HOME/$1" kb n f
+  if [ -L "$full" ]; then echo "symlink"; return; fi
+  kb=$(du -sk "$full" | cut -f1)
+  if [ "$kb" -gt "$MAX_KB" ]; then echo "large ($((kb / 1024)) MB)"; return; fi
+  n=$(find "$full" -type f | head -n $((MAX_FILES + 1)) | wc -l | tr -d ' ')
+  if [ "$n" -gt "$MAX_FILES" ]; then echo "over $MAX_FILES files"; return; fi
+  if [ "$n" -eq 0 ]; then echo "empty"; return; fi
+  while IFS= read -r -d '' f; do
+    if [ -s "$f" ] && ! grep -Iq . "$f"; then
+      echo "binary file: ${f#"$HOME"/}"; return
+    fi
+    if grep -Eiq -e '-----BEGIN [A-Z ]*PRIVATE KEY' \
+         -e '(api[_-]?key|secret|token|passw(or)?d|bearer|credential)s?["'\'']?[[:space:]]*[:=]' "$f"; then
+      echo "may hold a secret: ${f#"$HOME"/}"; return
+    fi
+  done < <(find "$full" -type f -print0)
+}
+
+describe() {
+  local full="$HOME/$1" kb n
+  kb=$(du -sk "$full" | cut -f1)
+  if [ -d "$full" ]; then
+    n=$(find "$full" -type f | wc -l | tr -d ' ')
+    echo "$n files, ${kb} KB"
+  else
+    echo "${kb} KB"
+  fi
+}
+
+# "file" for a new file inside a tracked folder (it follows its folder's OS
+# rule), "both" for known cross-platform apps, else "this".
+default_scope() {
+  local p=$1 parent name
+  parent=$(dirname "$p")
+  if [ "$parent" != ".config" ] && [ "$parent" != "." ]; then echo file; return; fi
+  name=$(basename "$p")
+  # Files straight in ~ (.bashrc, .inputrc, ...) work on both, except X11 ones.
+  if [ "$parent" = "." ]; then
+    case "$name" in .X*) echo this ;; *) echo both ;; esac
+    return
+  fi
+  case "$CROSS_PLATFORM" in
+    *" $name "*) echo both ;;
+    *) echo this ;;
+  esac
+}
+
+# Fills SAFE and REVIEW (arrays of "path<TAB>detail").
+scan() {
+  SAFE=(); REVIEW=()
+  local p reason
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    reason=$(review_reason "$p")
+    if [ -z "$reason" ]; then
+      SAFE+=("$p	$(describe "$p")")
+    else
+      REVIEW+=("$p	$reason")
+    fi
+  done < <(candidates | sort -u)
+}
+
+indent() { sed 's/^/  /'; }
+
+print_list() {
+  local item
+  for item in "$@"; do
+    printf '  %-40s %s\n' "${item%%	*}" "${item#*	}"
+  done
+}
+
+# ---------------------------------------------------------------------------
+# Tracking
+# ---------------------------------------------------------------------------
+
+# Keep a path off the machines that aren't $1 (linux|mac), via .chezmoiignore.
+add_os_rule() {
+  local os=$1 p=$2 marker tmp
+  case "$os" in
+    linux) marker="# end of Linux-only list" ;;
+    mac)   marker="# end of macOS-only list" ;;
+    *)     return 0 ;;
+  esac
+  grep -qF "$marker" "$IGNORE" || die "Can't find '$marker' in $IGNORE."
+  grep -qxF "$p" "$IGNORE" && return 0
+  tmp=$(mktemp)
+  awk -v m="$marker" -v line="$p" '$0 == m { print line } { print }' "$IGNORE" >"$tmp"
+  cat "$tmp" >"$IGNORE"
+  rm -f "$tmp"
+}
+
+# Track one path (relative to ~ or absolute). $2: both|linux|mac.
+track_one() {
+  local p=${1#"$HOME"/} os=${2:-both} before after
+  p=${p#./}
+  [ -e "$HOME/$p" ] || { warn "$HOME/$p doesn't exist; skipped."; return 1; }
+  before=$(chezmoi managed --path-style relative | grep -cxF "$p" || true)
+  if ! chezmoi add --secrets error "$HOME/$p"; then
+    warn "Not tracked: $p (see the message above; move the secret out, or skip it)."
+    return 1
+  fi
+  after=$(chezmoi managed --path-style relative | grep -cxF "$p" || true)
+  if [ "$after" -eq 0 ] && [ "$before" -eq 0 ]; then
+    warn "Not tracked: $p is on the never-track list in home/.chezmoiignore."
+    return 1
+  fi
+  add_os_rule "$os" "$p"
+  case "$os" in
+    linux) info "Tracking $p (Linux only)" ;;
+    mac)   info "Tracking $p (macOS only)" ;;
+    *)     info "Tracking $p" ;;
+  esac
+}
+
+cmd_track() {
+  local all=0
+  [ "${1:-}" = "--all" ] && all=1
+  scan
+  if [ ${#REVIEW[@]} -gt 0 ]; then
+    echo "Skipping these until you look at them (track with 'dots add PATH' if they're fine):"
+    print_list "${REVIEW[@]}"
+    echo
+  fi
+  if [ ${#SAFE[@]} -eq 0 ]; then info "Nothing new to track."; return 0; fi
+
+  local item p detail scope os answer added=0
+  for item in "${SAFE[@]}"; do
+    p=${item%%	*}; detail=${item#*	}
+    scope=$(default_scope "$p")
+    if [ "$scope" = both ] || [ "$scope" = file ]; then os=both; else os=$THIS_OS; fi
+    if [ "$all" = 0 ]; then
+      case "$scope" in
+        file) printf '%s (%s, new file in a tracked folder)\n  Track it? [Y]es, [s]kip, [q]uit: ' "$p" "$detail" ;;
+        both) printf '%s (%s)\n  Track for [B]oth machines, [t]his OS only, [s]kip, [q]uit: ' "$p" "$detail" ;;
+        *)    printf '%s (%s)\n  Track for [T]his OS only, [b]oth machines, [s]kip, [q]uit: ' "$p" "$detail" ;;
+      esac
+      read -r answer </dev/tty || answer=q
+      case "$answer" in
+        [Bb]*) os=both ;;
+        [Tt]*) os=$THIS_OS ;;
+        [Yy]*) ;;
+        [Ss]*) continue ;;
+        [Qq]*) break ;;
+        "") ;;
+        *) echo "  skipped"; continue ;;
+      esac
+    fi
+    if track_one "$p" "$os"; then added=$((added + 1)); fi
+  done
+  echo
+  if [ "$added" -gt 0 ]; then
+    info "Tracked $added. Run 'dots sync' to commit and push them."
+  fi
+}
+
+cmd_add() {
+  local os=both
+  case "${1:-}" in
+    --linux)   os=linux; shift ;;
+    --mac)     os=mac; shift ;;
+    --this-os) os=$THIS_OS; shift ;;
+  esac
+  [ $# -gt 0 ] || die "Usage: dots add [--linux|--mac|--this-os] PATH..."
+  local p rc=0
+  for p in "$@"; do
+    case "$p" in /*) ;; *) p="$PWD/$p" ;; esac
+    track_one "$p" "$os" || rc=1
+  done
+  return $rc
+}
+
+cmd_forget() {
+  [ $# -gt 0 ] || die "Usage: dots forget PATH..."
+  local p rel tmp
+  for p in "$@"; do
+    case "$p" in /*) ;; *) p="$PWD/$p" ;; esac
+    chezmoi forget --force "$p"
+    rel=${p#"$HOME"/}
+    if grep -qxF "$rel" "$IGNORE"; then
+      tmp=$(mktemp)
+      grep -vxF "$rel" "$IGNORE" >"$tmp" || true
+      cat "$tmp" >"$IGNORE"
+      rm -f "$tmp"
+    fi
+    info "No longer tracking $rel (the file in ~ is untouched)."
+  done
+}
+
+# ---------------------------------------------------------------------------
+# Status and sync
+# ---------------------------------------------------------------------------
+
+cmd_scan() {
+  scan
+  if [ ${#SAFE[@]} -gt 0 ]; then
+    echo "Looks safe to track (${#SAFE[@]}):"
+    print_list "${SAFE[@]}"
+  fi
+  if [ ${#REVIEW[@]} -gt 0 ]; then
+    [ ${#SAFE[@]} -gt 0 ] && echo
+    echo "Needs a look first (${#REVIEW[@]}):"
+    print_list "${REVIEW[@]}"
+  fi
+  if [ ${#SAFE[@]} -eq 0 ] && [ ${#REVIEW[@]} -eq 0 ]; then
+    info "Everything in ~/.config is tracked or on the never-track list."
+  else
+    echo
+    echo "Track the safe ones with 'dots track', or one at a time with 'dots add PATH'."
+    echo "Never want one suggested? Add it to the never-track list in $IGNORE."
+  fi
+}
+
+cmd_status() {
+  local changes ahead behind
+  changes=$(chezmoi status --exclude externals,scripts)
+  if [ -n "$changes" ]; then
+    echo "Files that differ between ~ and the repo ('dots sync' saves your edits):"
+    indent <<<"$changes"
+  else
+    info "~ matches the repo."
+  fi
+
+  changes=$(git -C "$REPO" status --short)
+  if [ -n "$changes" ]; then
+    echo; echo "Not committed yet:"
+    indent <<<"$changes"
+  fi
+  if git -C "$REPO" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
+    ahead=$(git -C "$REPO" rev-list --count '@{u}..HEAD')
+    behind=$(git -C "$REPO" rev-list --count 'HEAD..@{u}')
+    [ "$ahead" -gt 0 ] && { echo; info "$ahead commit(s) not pushed yet."; }
+    [ "$behind" -gt 0 ] && { echo; info "$behind commit(s) on GitHub not pulled yet (as of the last fetch)."; }
+  fi
+
+  scan
+  if [ ${#SAFE[@]} -gt 0 ] || [ ${#REVIEW[@]} -gt 0 ]; then
+    echo; info "$((${#SAFE[@]} + ${#REVIEW[@]})) untracked config(s) in ~/.config: see 'dots scan'."
+  fi
+}
+
+cmd_sync() {
+  local msg=${1:-"sync from $THIS_OS $(date +%Y-%m-%d)"}
+  cd "$REPO"
+
+  info "Copying your edits to tracked files into the repo"
+  chezmoi re-add
+
+  git add -A
+  if ! git diff --cached --quiet; then
+    git status --short | sed 's/^/  /'
+    git commit -q -m "$msg"
+    info "Committed: $msg"
+  fi
+
+  if ! git rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
+    info "Pushing $(git branch --show-current) to GitHub for the first time"
+    git push -u origin HEAD
+    return
+  fi
+
+  info "Pulling changes from the other machine"
+  if ! git pull --rebase --quiet; then
+    die "The pull hit a conflict. Fix it in $REPO (git status shows the files), run 'git rebase --continue', then 'dots sync' again."
+  fi
+  # Re-render chezmoi's own config in case its template changed. Answers are kept.
+  chezmoi init
+  info "Applying to ~"
+  chezmoi apply
+  if [ "$(git rev-list --count '@{u}..HEAD')" -gt 0 ]; then
+    info "Pushing"
+    git push --quiet
+  fi
+  info "In sync."
+}
+
+case "${1:-help}" in
+  status) shift; cmd_status "$@" ;;
+  scan)   shift; cmd_scan "$@" ;;
+  track)  shift; cmd_track "$@" ;;
+  add)    shift; cmd_add "$@" ;;
+  forget) shift; cmd_forget "$@" ;;
+  sync)   shift; cmd_sync "$@" ;;
+  diff)   shift; chezmoi diff "$@" ;;
+  cd)     chezmoi cd ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 1 ;;
+esac
