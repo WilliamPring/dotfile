@@ -1,0 +1,11 @@
+# mise: global runtime versions (replaces nvm).
+# A project overrides these with its own .nvmrc, .node-version or mise.toml.
+# After editing: `mise install`. Upgrade: `mise upgrade`.
+
+[tools]
+node = "lts"
+pnpm = "latest"   # Node 25+ no longer ships Corepack, so pnpm comes from mise
+
+[settings]
+# Read .nvmrc / .node-version files in projects.
+idiomatic_version_file_enable_tools = ["node"]

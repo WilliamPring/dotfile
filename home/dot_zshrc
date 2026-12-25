@@ -1,0 +1,101 @@
+# ~/.zshrc: interactive zsh, shared by Arch and macOS.
+# Managed by chezmoi: edit it in the dotfile repo (or `chezmoi edit ~/.zshrc`),
+# not in place. Machine-only settings go in ~/.zshrc.local (bottom of this file).
+
+setopt autocd
+typeset -U path fpath                 # no duplicate PATH / fpath entries
+path=("$HOME/.local/bin" $path)       # your own scripts win over system ones
+
+# ---- Plugins -----------------------------------------------------------------
+# antidote loads ~/.zsh_plugins.txt. chezmoi clones it (.chezmoiexternal.toml);
+# the clone here is a fallback for machines set up without chezmoi.
+[[ -r ~/.antidote/antidote.zsh ]] ||
+  git clone --quiet --depth=1 https://github.com/mattmc3/antidote.git ~/.antidote
+if [[ -r ~/.antidote/antidote.zsh ]]; then
+  source ~/.antidote/antidote.zsh
+  antidote load
+fi
+
+# ---- Keys: vi mode -----------------------------------------------------------
+bindkey -v
+KEYTIMEOUT=1                                    # Esc reaches normal mode at once
+bindkey -M viins '^?' backward-delete-char      # Backspace past the insert point
+bindkey -M viins '^H' backward-delete-char
+bindkey -M viins '^P' autosuggest-accept
+for key in '^[[A' '^[OA'; do bindkey -M viins "$key" history-substring-search-up; done
+for key in '^[[B' '^[OB'; do bindkey -M viins "$key" history-substring-search-down; done
+unset key
+bindkey -M vicmd 'k' history-substring-search-up
+bindkey -M vicmd 'j' history-substring-search-down
+
+# ---- History -----------------------------------------------------------------
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt EXTENDED_HISTORY        # save timestamps
+setopt INC_APPEND_HISTORY      # write each command as it runs
+setopt HIST_IGNORE_DUPS HIST_FIND_NO_DUPS HIST_SAVE_NO_DUPS
+setopt HIST_IGNORE_SPACE       # a leading space keeps a command out of history
+setopt HIST_REDUCE_BLANKS
+
+# ---- Tools (each line is skipped if the tool isn't installed) ----------------
+(( $+commands[mise] ))   && eval "$(mise activate zsh)"     # node, pnpm, python...
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"       # z <part-of-dir>
+(( $+commands[fzf] ))    && source <(fzf --zsh)             # Ctrl-R, Ctrl-T, Alt-C
+
+# ---- Environment -------------------------------------------------------------
+export EDITOR=vim VISUAL=vim
+export PAGER=less LESS='-R -F -i' MANPAGER='less -R'
+export GROFF_NO_SGR=1
+# Coloured man pages. Plain escape codes: no tput processes at startup.
+export LESS_TERMCAP_mb=$'\e[32m'                              # blink: green
+export LESS_TERMCAP_md=$'\e[1;34m'                            # bold: blue
+export LESS_TERMCAP_me=$'\e[0m'
+export LESS_TERMCAP_so=$'\e[1;37;44m'                         # standout: white on blue
+export LESS_TERMCAP_se=$'\e[0m'
+export LESS_TERMCAP_us=$'\e[1;4m'                             # underline: bold underline
+export LESS_TERMCAP_ue=$'\e[0m'
+export LESS_TERMCAP_mr=$'\e[7m' LESS_TERMCAP_mh=$'\e[2m'      # reverse, dim
+
+# ---- Aliases -----------------------------------------------------------------
+alias fm='yazi'
+alias ta='tmux a -t' tn='tmux new -s' tl='tmux list-sessions'
+alias dc='docker'
+alias nb='newsboat'
+alias grep='grep --color=auto'
+alias reload-shell='exec zsh'          # fresh shell; re-sourcing would stack state
+alias :q='exit'
+
+case $OSTYPE in
+  linux*)
+    alias ls='ls --color=auto' diff='diff --color=auto'
+    alias xl='xrdb -load ~/.Xresources'
+    alias cbg='feh --bg-scale "$(find /media/background -type f | shuf -n 1)"'
+    ;;
+  darwin*)
+    alias ls='ls -G'
+    ;;
+esac
+
+if (( $+commands[eza] )); then
+  alias ls='eza --group-directories-first'
+  alias ll='eza -la --git --group-directories-first --sort=modified --reverse'
+else
+  alias ll='ls -lath'
+fi
+
+# yazi, then cd to wherever you were when you quit it.
+y() {
+  local tmp cwd
+  tmp=$(mktemp -t yazi-cwd.XXXXXX)
+  yazi "$@" --cwd-file="$tmp"
+  cwd=$(<"$tmp")
+  [[ -n $cwd && $cwd != "$PWD" ]] && builtin cd -- "$cwd"
+  rm -f -- "$tmp"
+}
+
+# ---- Machine-only settings (not in the repo): work env vars, tokens, proxies --
+[[ -r ~/.zshrc.local ]] && source ~/.zshrc.local
+
+# Prompt last, so it sees everything above.
+(( $+commands[starship] )) && eval "$(starship init zsh)"

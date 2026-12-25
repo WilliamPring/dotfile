@@ -1,0 +1,12 @@
+#!/bin/sh
+# ~/.xprofile: run at X login by LightDM (and by ~/.xinitrc for startx).
+
+# PATH for everything started from i3 (apptray, VS Code, ...), not just shells:
+# your scripts, and mise shims so GUI apps find node, pnpm, python.
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+
+# Monitors: DisplayPort-2 primary at 144 Hz, DisplayPort-1 left, DisplayPort-0 right.
+xrandr \
+  --output DisplayPort-2 --mode 2560x1440 --rate 144 --primary \
+  --output DisplayPort-1 --mode 2560x1440 --rate 59.95 --left-of DisplayPort-2 \
+  --output DisplayPort-0 --mode 2560x1440 --rate 59.95 --right-of DisplayPort-2

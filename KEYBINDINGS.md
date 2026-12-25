@@ -46,10 +46,10 @@
 ### Apps & System
 | Key | Action |
 |-----|--------|
-| `Mod+d` | Rofi app launcher |
-| `Mod+Shift+d` | dmenu |
-| `Mod+g` | Rofi window switcher |
-| `Mod+Shift+q` / `Alt+F4` | Kill window |
+| `Mod+d` | apptray (app launcher) |
+| `Mod+Tab` | apptray window switcher |
+| `Mod+Shift+d` | apptray command runner |
+| `Mod+Shift+q` / `Mod+F4` | Kill window |
 | `Mod+m` | Toggle mute |
 | `Mod+Shift+p` | Screenshot (gnome-screenshot) |
 | `Mod+b` | Bitwarden → workspace 3 |
@@ -74,8 +74,8 @@
 ### Panes
 | Key | Action |
 |-----|--------|
-| `Prefix+\|` | Split horizontal |
-| `Prefix+-` | Split vertical |
+| `Prefix+\|` | Split horizontal (opens in current dir) |
+| `Prefix+-` | Split vertical (opens in current dir) |
 | `Prefix+h/j/k/l` | Move between panes |
 | `Prefix+H/J/K/L` | Resize pane (repeatable) |
 | `Prefix+S` | Sync panes toggle |
@@ -83,16 +83,19 @@
 ### Windows
 | Key | Action |
 |-----|--------|
+| `Prefix+c` | New window (opens in current dir) |
 | `Prefix+Ctrl-h` | Previous window |
 | `Prefix+Ctrl-l` | Next window |
+| `Prefix+R` | Reload tmux.conf (tmux-sensible) |
 
 ### Copy Mode (vi)
 | Key | Action |
 |-----|--------|
 | `Prefix+[` | Enter copy mode |
 | `v` | Begin selection |
-| `y` | Rectangle toggle |
-| `Enter` | Copy selection to clipboard (xclip) |
+| `Ctrl-v` | Toggle block (rectangle) selection |
+| `y` | Copy to system clipboard (tmux-yank: xclip / pbcopy) |
+| `Enter` | Copy and leave copy mode |
 | `Prefix+P` | Paste buffer |
 
 ---
@@ -100,13 +103,41 @@
 ## Vim
 
 ### Custom Mappings
+**Leader** = `Space`
+
 | Key | Action |
 |-----|--------|
 | `Y` | Yank to end of line (like `D`/`C`) |
-| `Ctrl-L` | Clear search highlight + redraw |
-| `F11` | Toggle paste mode |
+| `Leader h` | Clear search highlight |
+| `Ctrl-h/j/k/l` | Move between splits |
+| `]b` / `[b` | Next / previous buffer |
+| `Leader b` | List buffers and pick one |
+| `Leader d` | Close buffer |
+| `Leader v` / `Leader s` | Vertical / horizontal split |
+| `]e` / `[e` | Move line (or selection) down / up |
+| `Leader p` (visual) | Paste without overwriting the register |
+| `Leader x` | Delete without yanking |
+| `Leader w` / `Leader q` / `Leader Q` | Save / quit / quit all without saving |
+| `Leader r` | Replace word under cursor in file |
+| `Leader e` / `Leader f` | File browser (netrw) / `:find` |
+| `Leader cl` | `console.log` the word or selection |
+| `Leader ,` / `Leader .` | Edit / reload vimrc |
 
-### Standard Vim (not mapped, but useful)
+### Completion and code (coc.nvim + ALE)
+| Key | Action |
+|-----|--------|
+| `Tab` / `Shift-Tab` | Next / previous completion |
+| `Enter` | Accept completion |
+| `gd` / `gy` / `gi` / `gr` | Definition / type / implementation / references |
+| `K` | Hover docs |
+| `Leader rn` | Rename symbol |
+| `Leader ca` | Code action |
+| `[g` / `]g` | Previous / next coc diagnostic |
+| `Leader cd` | List diagnostics |
+| `Leader an` / `Leader ap` | Next / previous ALE problem |
+| `Leader af` | Run ALE fixers now (also runs on save) |
+
+### Built-in Vim keys
 | Key | Action |
 |-----|--------|
 | `h/j/k/l` | Move left/down/up/right |
@@ -124,30 +155,40 @@
 
 ## Zsh (Shell)
 
+The shell runs in **vi mode**: `Esc` for normal mode, `i`/`a` back to insert.
+
 ### Custom Bindings
 | Key | Action |
 |-----|--------|
 | `Ctrl-P` | Accept autosuggestion |
+| `Up` / `Down` | Search history for what's typed so far |
+| `k` / `j` (normal mode) | Same, in normal mode |
+| `Ctrl-R` | Fuzzy history search (fzf) |
+| `Ctrl-T` | Fuzzy file picker (fzf) |
+| `Alt-C` | Fuzzy cd (fzf) |
+| `z <part>` | Jump to a frequent directory (zoxide) |
 
 ### Useful Aliases
 | Alias | Command |
 |-------|---------|
-| `ll` | `ls -lath --color` |
+| `ll` | `eza -la --git` (newest first), or `ls -lath` without eza |
 | `fm` | `yazi` (file manager) |
+| `y` | `yazi`, then cd to where you quit |
 | `ta` | `tmux attach -t` |
 | `tn` | `tmux new -s` |
 | `tl` | `tmux list-sessions` |
 | `nb` | `newsboat` |
-| `cbg` | Random wallpaper |
-| `reload-shell` | `source ~/.zshrc` |
+| `cbg` | Random wallpaper (Linux) |
+| `reload-shell` | `exec zsh` (fresh shell) |
 | `:q` | `exit` |
-| `xl` | `xrdb -load ~/.Xresources` |
+| `xl` | `xrdb -load ~/.Xresources` (Linux) |
+| `gst`, `gco`, `gp`, ... | oh-my-zsh git aliases |
 
 ---
 
 ## Kitty (Terminal)
 
-**kitty_mod** = `Ctrl+Shift`
+**kitty_mod** = `Ctrl+Shift`. On macOS, left Option acts as Alt.
 
 ### Clipboard
 | Key | Action |
@@ -203,6 +244,15 @@
 | `kitty_mod+e` | Open URL with hints |
 | `kitty_mod+F1` | Show kitty docs |
 | `kitty_mod+F3` | Command palette |
+
+---
+
+## AeroSpace (macOS)
+
+Mirrors i3: `Alt+h/j/k/l` focus, `Alt+Shift+h/j/k/l` move, `Alt+1–9` workspace,
+`Alt+Shift+1–9` move to workspace, `Alt+e` toggle split direction, `Alt+w`
+accordion (like tabbed), `Alt+f` fullscreen, `Alt+Shift+Space` float,
+`Alt+Shift+q` close, `Alt+r` resize mode, `Alt+Enter` kitty, `Alt+Shift+c` reload.
 
 ---
 

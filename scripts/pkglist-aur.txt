@@ -1,8 +1,9 @@
+# AUR packages, installed with yay by scripts/install.sh.
+# One per line; # starts a comment.
+yay-bin
 brave-bin
 mullvad-vpn-bin
 protonup-qt
 ryujinx-git
-tmux-resurrect
 witr
-yay-bin
-yay-bin-debug
+topgrade-bin         # one command to update pacman, AUR, mise, tmux and Vim plugins
