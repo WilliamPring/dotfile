@@ -91,4 +91,5 @@ check_apptray
 echo
 info "Done. Log out and back in (or reboot) to start i3 with the new setup."
 echo "    Vim installs its coc extensions the first time it starts."
-echo "    Later: edit with 'chezmoi edit <file>' or in the repo, then 'chezmoi apply'."
+echo "    Later: edit configs as usual, then 'dots sync' to save and share them."
+echo "    New app? 'dots scan' lists untracked configs, 'dots track' adds them."

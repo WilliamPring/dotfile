@@ -9,6 +9,10 @@
 # Use the repo clone itself as the source, so `chezmoi update` pulls this repo.
 sourceDir = {{ .chezmoi.workingTree | quote }}
 
+# Refuse to track any file that looks like it holds a password, token or key.
+[add]
+    secrets = "error"
+
 [data]
     name = {{ $name | quote }}
     email = {{ $email | quote }}
