@@ -1,0 +1,21 @@
+# zsh plugins, loaded in this order by antidote (see ~/.zshrc).
+# antidote compiles this list into ~/.zsh_plugins.zsh and only rebuilds it when
+# this file changes. Order matters.
+
+# Runs compinit once, after every plugin below has added to fpath, and queues
+# any compdef calls made before then.
+mattmc3/ez-compinit
+
+zsh-users/zsh-completions path:src kind:fpath
+
+# oh-my-zsh git aliases (gst, gco, gp, ...); lib/git.zsh supplies helpers they use.
+ohmyzsh/ohmyzsh path:lib/git.zsh
+ohmyzsh/ohmyzsh path:plugins/git
+
+djui/alias-tips
+zsh-users/zsh-autosuggestions
+
+# These two go last: syntax-highlighting must load after every other plugin
+# that defines widgets, and history-substring-search after syntax-highlighting.
+zsh-users/zsh-syntax-highlighting
+zsh-users/zsh-history-substring-search

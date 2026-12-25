@@ -1,0 +1,51 @@
+# macOS packages, installed by scripts/install-mac.sh (brew bundle).
+# Shared tools match scripts/pkglist.txt on Arch.
+
+tap "nikitabobko/tap"
+
+# --- shell, editor, dotfiles, runtimes
+brew "git"
+brew "vim"            # Homebrew's build has +clipboard
+brew "tmux"
+brew "starship"
+brew "chezmoi"
+brew "mise"           # node, pnpm, python... (replaces nvm)
+brew "topgrade"
+
+# --- CLI tools (same set as pkglist.txt)
+brew "bat"
+brew "btop"
+brew "eza"
+brew "fastfetch"
+brew "fd"
+brew "fzf"
+brew "gh"
+brew "git-delta"
+brew "htop"
+brew "hyperfine"
+brew "jq"
+brew "just"
+brew "lazygit"
+brew "ripgrep"
+brew "shellcheck"
+brew "shfmt"
+brew "tealdeer"
+brew "wget"
+brew "yq"
+brew "zoxide"
+
+# --- files
+brew "yazi"
+brew "imagemagick"
+brew "poppler"        # yazi PDF previews
+brew "resvg"          # yazi SVG previews
+brew "newsboat"
+
+# --- apps
+cask "kitty"
+cask "nikitabobko/tap/aerospace"   # i3-style tiling; config in ~/.config/aerospace
+
+# --- optional: uncomment to install
+# cask "ghostty"      # terminal, if you'd rather not use kitty
+# cask "raycast"      # launcher, if apptray doesn't run on macOS
+# cask "orbstack"     # Docker engine; free for personal use only, paid licence for work
