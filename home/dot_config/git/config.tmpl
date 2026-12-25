@@ -1,0 +1,32 @@
+# ~/.config/git/config: managed by chezmoi (template).
+# Name and email come from this machine's chezmoi data (`chezmoi init` asks).
+# Machine-only settings (work URL rewrites, signing keys) go in
+# ~/.config/git/config.local, which chezmoi doesn't manage.
+# Note: ~/.gitconfig, if present, is read after this file and wins.
+
+[user]
+	name = {{ .name | quote }}
+	email = {{ .email | quote }}
+[include]
+	path = config.local
+[init]
+	defaultBranch = main
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[rerere]
+	enabled = true
+[diff]
+	algorithm = histogram
+	colorMoved = default
+[merge]
+	conflictstyle = zdiff3
+{{- if lookPath "delta" }}
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+{{- end }}

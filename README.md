@@ -1,202 +1,105 @@
 # Dotfiles
 
-Arch Linux dotfiles for an i3-based desktop environment.
+Dotfiles for an Arch Linux i3 desktop and a Mac, managed with
+[chezmoi](https://www.chezmoi.io). Shared files (zsh, Vim, tmux, git, kitty,
+Starship, mise) go to both machines; i3, PipeWire and X11 configs only go to
+Linux, and AeroSpace only to macOS.
 
-## System Stack
+| Layer | Arch | macOS |
+|-------|------|-------|
+| Window manager | i3 + i3status-rust | AeroSpace (same Alt+hjkl keys) |
+| Launcher | apptray (`~/repos/apptray`) | Spotlight / apptray |
+| Shell | zsh + antidote + Starship, vi mode | same |
+| Runtimes | mise (node LTS, pnpm; honours `.nvmrc`) | same |
+| Terminal | kitty | kitty |
+| Editor | Vim (gvim package) + ALE + coc.nvim | Vim (Homebrew) + ALE + coc.nvim |
+| Files | yazi | yazi |
+| Audio | PipeWire + EasyEffects + Jack | — |
+| Packages | `scripts/pkglist.txt`, `pkglist-aur.txt` | `scripts/Brewfile` |
 
-| Layer | Tool |
-|-------|------|
-| Window Manager | i3 + i3status-rust |
-| Shell | zsh + Starship + Antigen |
-| Terminal | urxvt, kitty |
-| Editor | Vim |
-| Launcher | Rofi |
-| File Manager | Ranger, Yazi |
-| Audio | PipeWire + EasyEffects + Jack |
-| Compositor | — (i3 is a tiling WM, no compositor by default) |
-
----
-
-## Repo Layout
-
-```
-dotfile/
-├── home/               # Deployed to ~/
-│   ├── .zshrc
-│   ├── .bash_profile
-│   ├── .vimrc
-│   ├── .tmux.conf
-│   ├── .xinitrc        # Multi-monitor setup + launches i3
-│   ├── .xprofile       # X env vars (sourced by display manager)
-│   └── .Xresources     # urxvt colors/font/transparency
-│
-├── .config/            # Deployed to ~/.config/
-│   ├── i3/             # Modular i3 config (config.d/)
-│   ├── i3status-rust/  # Status bar
-│   ├── i3-resurrect/   # Session save/restore
-│   ├── starship.toml   # Prompt config
-│   ├── kitty/          # Kitty terminal
-│   ├── rofi/           # App launcher (glue_pro_blue theme)
-│   ├── ranger/         # File manager
-│   ├── yazi/           # File manager (with flavors for themes)
-│   ├── newsboat/       # RSS reader
-│   ├── mpv/            # Media player (Vulkan/hwdec)
-│   ├── easyeffects/    # Audio DSP
-│   ├── patchbay/       # Jack/PipeWire routing
-│   ├── keyboard/       # Via JSON layouts (DZ60RGB, Mode75H)
-│   ├── git/            # Git global ignore
-│   ├── systemd/        # systemd user services
-│   └── htop/           # Htop config
-│
-├── background/
-│   └── background/     # Wallpapers → deployed to /media/background/
-│
-├── scripts/
-│   ├── install.sh          # Full fresh install (see below)
-│   ├── pkglist.txt         # 112 explicit pacman packages
-│   └── pkglist-aur.txt     # 8 AUR packages
-│
-├── antigen.zsh         # Zsh plugin manager binary
-├── cp.sh               # Sync home → repo (run before committing)
-└── CLAUDE.md           # Context file for Claude Code
-```
-
----
-
-## Scripts
-
-### `scripts/install.sh` — Fresh Machine Setup
-
-Run this once on a fresh Arch Linux install. **Do not run as root.**
+## Set up a machine
 
 ```bash
-bash scripts/install.sh
+git clone <this repo> ~/repos/dotfile
+cd ~/repos/dotfile
+scripts/install.sh        # Arch
+scripts/install-mac.sh    # macOS
 ```
 
-**What it does, in order:**
+Both scripts are safe to re-run, and both:
 
-1. **System update** — `pacman -Syu`
-2. **base-devel + git** — needed to build AUR packages
-3. **Install yay** — AUR helper (cloned from AUR, built with makepkg)
-4. **Install pacman packages** — reads `scripts/pkglist.txt`, skips any AUR packages automatically
-5. **Install AUR packages** — reads `scripts/pkglist-aur.txt`, installs each with `yay`
-6. **Deploy dotfiles:**
-   - Copies `home/.*` → `~/` (backs up existing files as `.bak`)
-   - Copies `.config/*` → `~/.config/` (backs up existing as `.bak`)
-   - Copies `antigen.zsh` → `~/`
-   - Copies wallpapers → `/media/background/`
-7. **Git identity** — prompts for name/email if not already set
-8. **Default shell** — sets zsh via `chsh`
-9. **systemd user services** — enables `pipewire` and `pipewire-pulse`
+1. Install packages. On Arch it stops with instructions if `[multilib]` is
+   off in `/etc/pacman.conf`, since `steam` and `lib32-*` need it.
+2. Point chezmoi at this clone and ask for your git name and email once
+   (pre-filled from an existing `git config --global`).
+3. List every file that will change, copy the current versions to
+   `~/.dotfiles-backup/<timestamp>/`, ask, then apply.
+4. `chezmoi apply` also clones antidote, TPM and the tmux plugins, ALE and coc.nvim.
+5. Install node and pnpm with mise, and set zsh as the login shell.
 
-**After install, do these manually:**
+Arch also copies wallpapers to `/media/background` and enables the PipeWire
+user services.
+
+Options: `--yes` (don't ask), `--no-packages` (dotfiles only), `--help`.
+
+Vim installs its coc extensions (tsserver, json, pyright, go) the first time
+it starts.
+
+## Day to day
 
 ```bash
-# Yazi themes
-git clone https://github.com/yazi-rs/flavors ~/.config/yazi/flavors
-
-# Node.js via nvm
-nvm install --lts
-
-# Tmux plugins
-git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-# then: open tmux → prefix + I
-
-# Rust toolchain
-rustup default stable
-
-# Log out or reboot for shell/session changes
+chezmoi diff              # what would change in ~
+chezmoi apply             # write repo → ~
+chezmoi re-add            # pull edits made in ~ back into the repo
+chezmoi add ~/.config/x   # start tracking something new
+chezmoi update            # git pull + apply (on the other machine)
+chezmoi unmanaged ~/.config   # what in ~/.config isn't tracked
+topgrade                  # update pacman/AUR or brew, mise, plugins
 ```
 
----
+Machine-only settings stay out of the repo:
 
-### `cp.sh` — Sync Dotfiles into Repo
+- `~/.zshrc.local`: work env vars, tokens, proxies (sourced last by `.zshrc`)
+- `~/.config/git/config.local`: work URL rewrites, signing keys
 
-Run this **before committing** to pull your live config into the repo.
+## Repo layout
+
+```
+home/                      chezmoi source (see .chezmoiroot)
+  dot_zshrc                → ~/.zshrc
+  dot_zsh_plugins.txt      → ~/.zsh_plugins.txt (antidote plugin list)
+  dot_zprofile             → ~/.zprofile (Homebrew, mise shims)
+  dot_vimrc, dot_tmux.conf, dot_xinitrc, dot_xprofile, dot_Xresources, dot_bash_profile
+  dot_config/              → ~/.config/
+  .chezmoi.toml.tmpl       per-machine questions
+  .chezmoiignore           per-OS exclusions
+  .chezmoiexternal.toml    git repos chezmoi clones
+background/background/     wallpapers
+scripts/                   install.sh, install-mac.sh, lib.sh, package lists
+KEYBINDINGS.md             key reference
+```
+
+## Packages
+
+Arch lists are grouped by purpose with `#` comments. To find packages you've
+installed but not listed:
 
 ```bash
-bash cp.sh
+comm -13 <(sed 's/#.*//;/^\s*$/d;s/\s//g' scripts/pkglist.txt | sort) <(pacman -Qqen | sort)
+comm -13 <(sed 's/#.*//;/^\s*$/d;s/\s//g' scripts/pkglist-aur.txt | sort) <(pacman -Qqem | sort)
 ```
 
-**What it syncs:**
+On macOS, `brew bundle check --file=scripts/Brewfile` shows what's missing and
+`brew bundle cleanup --file=scripts/Brewfile` what's installed but not listed.
 
-| Source | Destination in repo |
-|--------|-------------------|
-| `~/.config/i3/` | `.config/i3/` |
-| `~/.config/i3status-rust/` | `.config/i3status-rust/` |
-| `~/.config/i3-resurrect/` | `.config/i3-resurrect/` |
-| `~/.config/rofi/` | `.config/rofi/` |
-| `~/.config/newsboat/` (excl. cache.db) | `.config/newsboat/` |
-| `~/.config/ranger/` | `.config/ranger/` |
-| `~/.config/keyboard/` | `.config/keyboard/` |
-| `~/.config/easyeffects/` | `.config/easyeffects/` |
-| `~/.config/jack_mixer/` | `.config/jack_mixer/` |
-| `~/.config/patchbay/` | `.config/patchbay/` |
-| `~/.config/mpv/` | `.config/mpv/` |
-| `~/.config/kitty/` | `.config/kitty/` |
-| `~/.config/yazi/` | `.config/yazi/` |
-| `~/.config/htop/` | `.config/htop/` |
-| `~/.config/autostart/` | `.config/autostart/` |
-| `~/.config/systemd/` | `.config/systemd/` |
-| `~/.config/starship.toml` | `.config/starship.toml` |
-| `~/.config/git/ignore` | `.config/git/ignore` |
-| `~/.zshrc`, `~/.gitconfig`, `~/.xprofile`, `~/.bash_profile` | `home/` |
-| `~/antigen.zsh` | `antigen.zsh` |
+## Notes
 
-> **Note:** `.vimrc`, `.tmux.conf`, `.xinitrc`, and `.Xresources` are **not** synced by `cp.sh` — edit them directly in `home/` in the repo.
-
-After syncing, review changes and commit:
-
-```bash
-git diff --stat
-git add -p
-git commit -m "chore: update dotfiles"
-```
-
----
-
-## Managing Packages
-
-The package lists are the source of truth for what gets installed.
-
-```bash
-# Export currently installed explicit packages
-pacman -Qqe > scripts/pkglist.txt
-
-# Export AUR packages only
-pacman -Qqem > scripts/pkglist-aur.txt
-```
-
-Then commit the updated lists so the next fresh install includes them.
-
----
-
-## Key Config Notes
-
-### i3 — `~/.config/i3/`
-Config is split into `config.d/`:
-- `bind.conf` — keybindings
-- `startup.conf` — autostart apps
-- `bar.conf` — i3status-rust bar setup
-- `color.conf` — color scheme
-
-Mod key is **Alt** (`Mod1`).
-
-### Multi-Monitor — `~/.xinitrc`
-Monitors set up as: `HDMI-0` (primary), `DVI-D-0` (right), `DP-0` (left).
-
-### Zsh — `~/.zshrc`
-- Plugin manager: Antigen (binary in repo root)
-- Prompt: Starship
-- Plugin list: `~/.config/antigenrc`
-
-### Tmux — `~/.tmux.conf`
-- Prefix: `Ctrl-a`
-- Vim keys for pane navigation
-- TPM for plugins + session restore via resurrect
-
-### urxvt — `~/.Xresources`
-Catppuccin-inspired color scheme with transparency. Apply changes with:
-```bash
-xrdb ~/.Xresources
-```
+- **i3** (`home/dot_config/i3/`): `config.d/` holds bind, startup, bar and color.
+  Mod is Alt (`Mod1`).
+- **Monitors** (`home/dot_xprofile`): DisplayPort-2 primary at 144 Hz,
+  DisplayPort-1 left, DisplayPort-0 right. `.xinitrc` sources `.xprofile`.
+- **Vim**: ALE lints and fixes on save (prettier, eslint, black, gofmt...);
+  coc.nvim provides LSP. Project `.editorconfig` files are honoured.
+- **tmux**: prefix Ctrl-a; copying goes to the system clipboard through
+  tmux-yank (xclip / pbcopy) and OSC 52.
+- **urxvt** (`home/dot_Xresources`): apply changes with `xrdb ~/.Xresources`.

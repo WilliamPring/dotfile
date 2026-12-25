@@ -1,164 +1,94 @@
-#!/bin/bash
-# Fresh Arch Linux workspace install script.
-# Run as a regular user with sudo access (not as root).
+#!/usr/bin/env bash
+# Set up an Arch Linux machine: packages, dotfiles (chezmoi), runtimes,
+# login shell. Safe to re-run: each step skips what's done.
+#
+# Usage: scripts/install.sh [options]
+#   -y, --yes        don't ask before applying dotfiles
+#   --no-packages    skip pacman/AUR, only set up dotfiles and plugins
+#   -h, --help       show this help
 set -euo pipefail
+# shellcheck source=scripts/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+parse_args "$@"
 
-REPO="$(cd "$(dirname "$0")/.." && pwd)"
+[ "$(id -u)" -ne 0 ] || die "Run as your normal user; sudo is used where needed."
+[ -f /etc/arch-release ] || die "This script is for Arch Linux. On macOS use scripts/install-mac.sh."
 
-RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
-info()    { echo -e "${GREEN}[+]${NC} $*"; }
-warn()    { echo -e "${YELLOW}[!]${NC} $*"; }
-error()   { echo -e "${RED}[✗]${NC} $*"; exit 1; }
-
-# ── Preflight ──────────────────────────────────────────────────────────────────
-[ "$(id -u)" -eq 0 ] && error "Run as a regular user, not root."
-[ -f /etc/arch-release ] || error "This script is for Arch Linux."
-command -v pacman &>/dev/null || error "pacman not found."
-
-info "Starting workspace install from: $REPO"
-echo ""
-
-# ── 1. System update ───────────────────────────────────────────────────────────
-info "Updating system packages..."
-sudo pacman -Syu --noconfirm
-
-# ── 2. Base build tools ────────────────────────────────────────────────────────
-info "Installing base-devel and git..."
-sudo pacman -S --needed --noconfirm base-devel git
-
-# ── 3. Install yay (AUR helper) ────────────────────────────────────────────────
-if ! command -v yay &>/dev/null; then
-  info "Installing yay..."
-  tmpdir=$(mktemp -d)
-  git clone https://aur.archlinux.org/yay-bin.git "$tmpdir/yay-bin"
-  (cd "$tmpdir/yay-bin" && makepkg -si --noconfirm)
-  rm -rf "$tmpdir"
-else
-  info "yay already installed, skipping."
-fi
-
-# ── 4. Install pacman packages ─────────────────────────────────────────────────
 PKGLIST="$REPO/scripts/pkglist.txt"
 AURLIST="$REPO/scripts/pkglist-aur.txt"
 
-if [ -f "$PKGLIST" ]; then
-  info "Installing pacman packages from pkglist.txt..."
-  # Filter out AUR packages so pacman doesn't choke on them
-  aur_pkgs=()
-  [ -f "$AURLIST" ] && mapfile -t aur_pkgs < "$AURLIST"
-  # Build a grep pattern to exclude AUR packages
-  aur_pattern=$(printf '%s\n' "${aur_pkgs[@]}" | paste -sd '|')
-  if [ -n "$aur_pattern" ]; then
-    grep -vE "^($aur_pattern)$" "$PKGLIST" | sudo pacman -S --needed --noconfirm -
-  else
-    sudo pacman -S --needed --noconfirm - < "$PKGLIST"
+# Replace an installed package with one that conflicts with it, which
+# `pacman --noconfirm` would refuse to do on its own.
+swap_pkg() {
+  local old=$1 new=$2
+  if pacman -Qq "$old" >/dev/null 2>&1 && ! pacman -Qq "$new" >/dev/null 2>&1; then
+    info "Replacing $old with $new"
+    sudo pacman -Rdd --noconfirm "$old"
+    sudo pacman -S --needed --noconfirm "$new"
   fi
-else
-  warn "pkglist.txt not found, skipping pacman packages."
-fi
+}
 
-# ── 5. Install AUR packages ────────────────────────────────────────────────────
-if [ -f "$AURLIST" ]; then
-  info "Installing AUR packages from pkglist-aur.txt..."
-  # Skip debug/dev variants that aren't needed on a fresh install
-  SKIP_AUR=(yay-bin-debug)
-  while IFS= read -r pkg; do
-    skip=false
-    for s in "${SKIP_AUR[@]}"; do [[ "$pkg" == "$s" ]] && skip=true; done
-    if ! $skip; then
-      yay -S --needed --noconfirm "$pkg" || warn "AUR package '$pkg' failed, skipping."
-    fi
-  done < "$AURLIST"
-else
-  warn "pkglist-aur.txt not found, skipping AUR packages."
-fi
-
-# ── 6. Install dotfiles ────────────────────────────────────────────────────────
-info "Installing dotfiles..."
-
-# Home dotfiles
-for f in "$REPO"/home/.*; do
-  fname="$(basename "$f")"
-  [[ "$fname" == "." || "$fname" == ".." ]] && continue
-  if [ -e "$HOME/$fname" ] && [ ! -L "$HOME/$fname" ]; then
-    warn "Backing up existing ~/$fname → ~/$fname.bak"
-    mv "$HOME/$fname" "$HOME/$fname.bak"
+install_packages() {
+  if grep -qE '^(steam|lib32-)' < <(read_list "$PKGLIST") &&
+     ! grep -q '^\[multilib\]' /etc/pacman.conf; then
+    die "steam and lib32-* need the multilib repo. Uncomment [multilib] and the Include line under it in /etc/pacman.conf, then re-run."
   fi
-  cp "$f" "$HOME/$fname"
-  info "  ~/$fname"
-done
 
-# .config directories and files
-mkdir -p "$HOME/.config"
-for item in "$REPO"/.config/*; do
-  iname="$(basename "$item")"
-  dest="$HOME/.config/$iname"
-  if [ -e "$dest" ] && [ ! -L "$dest" ]; then
-    warn "Backing up existing ~/.config/$iname → ~/.config/$iname.bak"
-    mv "$dest" "$dest.bak"
+  info "Updating the system"
+  sudo pacman -Syu --needed --noconfirm base-devel git
+
+  if ! command -v yay >/dev/null; then
+    info "Installing yay (AUR helper)"
+    local tmp
+    tmp=$(mktemp -d)
+    git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+    (cd "$tmp/yay-bin" && makepkg -si --noconfirm)
+    rm -rf "$tmp"
   fi
-  cp -r "$item" "$dest"
-  info "  ~/.config/$iname"
-done
 
-# antigen.zsh
-if [ -f "$REPO/antigen.zsh" ]; then
-  cp "$REPO/antigen.zsh" "$HOME/antigen.zsh"
-  info "  ~/antigen.zsh"
-fi
+  swap_pkg vim gvim
+  swap_pkg rust rustup
 
-# Wallpapers
-if [ -d "$REPO/background/background" ]; then
+  info "Installing packages from pkglist.txt"
+  read_list "$PKGLIST" | sudo pacman -S --needed --noconfirm -
+
+  info "Installing AUR packages from pkglist-aur.txt"
+  local pkg
+  for pkg in $(read_list "$AURLIST"); do
+    yay -S --needed --noconfirm "$pkg" || warn "AUR package $pkg failed; skipping."
+  done
+}
+
+install_wallpapers() {
+  local src="$REPO/background/background"
+  [ -d "$src" ] || return 0
+  info "Copying wallpapers to /media/background"
   sudo mkdir -p /media/background
-  sudo cp "$REPO"/background/background/* /media/background/
-  info "  /media/background/ (wallpapers)"
-fi
+  sudo cp -n "$src"/* /media/background/
+}
 
-# ── 7. Git identity ────────────────────────────────────────────────────────────
-# .gitconfig is excluded from the repo (contains personal name/email)
-if [ -z "$(git config --global user.name 2>/dev/null)" ]; then
-  info "Setting up git identity..."
-  read -rp "  Git name:  " git_name
-  read -rp "  Git email: " git_email
-  git config --global user.name "$git_name"
-  git config --global user.email "$git_email"
-  info "  Git identity set."
-else
-  info "Git identity already configured, skipping."
-fi
+enable_services() {
+  info "Enabling PipeWire user services"
+  systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service \
+    2>/dev/null || warn "PipeWire services will start after you log in again."
+}
 
-# ── 9. Set zsh as default shell ────────────────────────────────────────────────
-if [ "$SHELL" != "$(command -v zsh)" ]; then
-  info "Setting zsh as default shell..."
-  chsh -s "$(command -v zsh)"
-fi
+check_apptray() {
+  if [ ! -x "$HOME/repos/apptray/apptray" ]; then
+    warn "apptray isn't at ~/repos/apptray/apptray: Mod+d, Mod+Tab and Mod+Shift+d do nothing until it is."
+  fi
+}
 
-# ── 10. Enable systemd user services ──────────────────────────────────────────
-info "Enabling systemd user services..."
-systemctl --user enable --now pipewire pipewire-pulse 2>/dev/null || warn "pipewire services may need a relogin."
+info "Setting up Arch from $REPO"
+if [ "$INSTALL_PACKAGES" = 1 ]; then install_packages; fi
+apply_dotfiles
+install_wallpapers
+setup_runtimes
+set_login_shell
+enable_services
+check_apptray
 
-# ── 9. Post-install steps ──────────────────────────────────────────────────────
-echo ""
-info "Install complete. Manual steps remaining:"
-echo "   1. Yazi flavors (themes):"
-echo "        git clone https://github.com/yazi-rs/flavors ~/.config/yazi/flavors"
-echo "   2. NVM - install Node.js:"
-echo "        nvm install --lts"
-echo "   3. Vim plugins (ALE + coc.nvim):"
-echo "        mkdir -p ~/.vim/pack/plugins/start ~/.vim/undo"
-echo "        git clone --depth 1 https://github.com/dense-analysis/ale ~/.vim/pack/plugins/start/ale"
-echo "        git clone --depth 1 https://github.com/neoclide/coc.nvim --branch release ~/.vim/pack/plugins/start/coc.nvim"
-echo "        # Then inside vim run: :CocInstall coc-tsserver coc-eslint coc-json coc-pyright coc-go"
-echo "        # JS/TS: npm i -D eslint prettier  (per project)"
-echo "        # Python: pip install black isort flake8 mypy"
-echo "        # Go: go install golang.org/x/tools/cmd/goimports@latest"
-echo "   4. Tmux plugin manager:"
-echo "        git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm"
-echo "        # then open tmux and press prefix + I to install plugins"
-echo "   5. Rustup (if needed):"
-echo "        rustup default stable"
-echo "   6. Starship (if not installed via pacman):"
-echo "        curl -sS https://starship.rs/install.sh | sh"
-echo "   7. Log out and back in (or reboot) for shell/session changes to take effect."
-echo ""
-info "All done!"
+echo
+info "Done. Log out and back in (or reboot) to start i3 with the new setup."
+echo "    Vim installs its coc extensions the first time it starts."
+echo "    Later: edit with 'chezmoi edit <file>' or in the repo, then 'chezmoi apply'."
