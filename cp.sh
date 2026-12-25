@@ -69,6 +69,7 @@ CONFIG_DIRS=(
   htop
   autostart
   systemd
+  vim
 )
 
 # --- Files to remove after syncing (never version these) ---

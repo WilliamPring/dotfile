@@ -68,6 +68,7 @@ CONFIG_DIRS=(
   htop
   autostart
   systemd
+  vim
 )
 
 CONFIG_FILES=(

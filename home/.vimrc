@@ -1,164 +1,336 @@
-" URL: https://vim.wikia.com/wiki/Example_vimrc
-" Authors: https://vim.wikia.com/wiki/Vim_on_Libera_Chat
-" Description: A minimal, but feature rich, example .vimrc. If you are a
-"              newbie, basing your first .vimrc on this file is a good choice.
-"              If you're a more advanced user, building your own .vimrc based
-"              on this file is still a good idea.
-
-"------------------------------------------------------------
-" Features {{{1
-"
-" These options and commands enable some very useful features in Vim, that
-" no user should have to live without.
-
-" Set 'nocompatible' to ward off unexpected things that your distro might
-" have made, as well as sanely reset options when re-sourcing .vimrc
+" ============================================================
+" Core
+" ============================================================
 set nocompatible
-" Attempt to determine the type of a file based on its name and possibly its
-" contents. Use this to allow intelligent auto-indenting for each filetype,
-" and for plugins that are filetype specific.
-if has('filetype')
-  filetype indent plugin on
-endif
+set encoding=utf-8
+filetype indent plugin on
+syntax on
 
-" Enable syntax highlighting
-if has('syntax')
-  syntax on
-endif
-
-"------------------------------------------------------------
-" Must have options {{{1
-"
-" These are highly recommended options.
-
-" Vim with default settings does not allow easy switching between multiple files
-" in the same editor window. Users can use multiple split windows or multiple
-" tab pages to edit multiple files, but it is still best to enable an option to
-" allow easier switching between files.
-"
-" One such option is the 'hidden' option, which allows you to re-use the same
-" window and switch from an unsaved buffer without saving it first. Also allows
-" you to keep an undo history for multiple files when re-using the same window
-" in this way. Note that using persistent undo also lets you undo in multiple
-" files even in the same window, but is less efficient and is actually designed
-" for keeping undo history after closing Vim entirely. Vim will complain if you
-" try to quit without saving, and swap files will keep you safe if your computer
-" crashes.
-set hidden
-
-" Note that not everyone likes working this way (with the hidden option).
-" Alternatives include using tabs or split windows instead of re-using the same
-" window as mentioned above, and/or either of the following options:
-" set confirm
-" set autowriteall
-
-" Better command-line completion
-set wildmenu
-
-" Show partial commands in the last line of the screen
-set showcmd
-
-" Highlight searches (use <C-L> to temporarily turn off highlighting; see the
-" mapping of <C-L> below)
-set hlsearch
-
-" Modelines have historically been a source of security vulnerabilities. As
-" such, it may be a good idea to disable them and use the securemodelines
-" script, <http://www.vim.org/scripts/script.php?script_id=1876>.
-" set nomodeline
-
-
-"------------------------------------------------------------
-" Usability options {{{1
-"
-" These are options that users frequently set in their .vimrc. Some of them
-" change Vim's behaviour in ways which deviate from the true Vi way, but
-" which are considered to add usability. Which, if any, of these options to
-" use is very much a personal preference, but they are harmless.
-
-" Use case insensitive search, except when using capital letters
-set ignorecase
-
-" Allow backspacing over autoindent, line breaks and start of insert action
-set backspace=indent,eol,start
-
-" When opening a new line and no filetype-specific indenting is enabled, keep
-" the same indent as the line you're currently on. Useful for READMEs, etc.
-set autoindent
-set cursorline
-set cursorcolumn
-" Stop certain movements from always going to the first character of a line.
-" While this behaviour deviates from that of Vi, it does what most users
-" coming from other editors would expect.
-set nostartofline
-
-" Display the cursor position on the last line of the screen or in the status
-" line of a window
-set ruler
-
-" Always display the status line, even if only one window is displayed
-set laststatus=2
-
-" Instead of failing a command because of unsaved changes, instead raise a
-" dialogue asking if you wish to save changed files.
-set confirm
-
-" Use visual bell instead of beeping when doing something wrong
-set visualbell
-
-" And reset the terminal code for the visual bell. If visualbell is set, and
-" this line is also included, vim will neither flash nor beep. If visualbell
-" is unset, this does nothing.
-set t_vb=
-
-" Enable use of the mouse for all modes
-if has('mouse')
-  set mouse=a
-endif
-
-" Set the command window height to 2 lines, to avoid many cases of having to
-" "press <Enter> to continue"
-set cmdheight=2
-
-" Display line numbers on the left
+" ============================================================
+" Appearance
+" ============================================================
 set number
+set relativenumber          " relative numbers for fast j/k jumps
+set cursorline
+set colorcolumn=100
+set laststatus=2
+set ruler
+set showcmd
+set wildmenu
+set wildmode=longest:full,full
+set scrolloff=8             " keep 8 lines above/below cursor
+set sidescrolloff=5
+set signcolumn=yes          " always show gutter (no layout jump)
 
-" Quickly time out on keycodes, but never time out on mappings
+" ============================================================
+" Search
+" ============================================================
+set hlsearch
+set incsearch
+set ignorecase
+set smartcase               " case-sensitive when capitals used
+nnoremap <C-L> :nohlsearch<CR><C-L>
+
+" ============================================================
+" Editing
+" ============================================================
+set hidden
+set backspace=indent,eol,start
+set autoindent
+set smartindent
+set nostartofline
+set confirm
+set mouse=a
+set clipboard=unnamedplus   " system clipboard
+set visualbell
+set t_vb=
+set cmdheight=1
+set updatetime=300
 set notimeout ttimeout ttimeoutlen=200
 
-" Use <F11> to toggle between 'paste' and 'nopaste'
-set pastetoggle=<F11>
+" Undo persistence across sessions
+set undofile
+set undodir=~/.vim/undo//
+set undolevels=1000
 
+" No swap clutter
+set noswapfile
+set nobackup
+set nowritebackup
 
-"------------------------------------------------------------
-" Indentation options {{{1
-"
-" Indentation settings according to personal preference.
-
-" Indentation settings for using 4 spaces instead of tabs.
-" Do not change 'tabstop' from its default value of 8 with this setup.
+" ============================================================
+" Indentation — defaults (overridden per filetype below)
+" ============================================================
+set expandtab
 set shiftwidth=4
 set softtabstop=4
-set expandtab
+set shiftround
 
-" Indentation settings for using hard tabs for indent. Display tabs as
-" four characters wide.
-"set shiftwidth=4
-"set tabstop=4
+" ============================================================
+" Filetype overrides
+" ============================================================
+augroup filetypes
+  autocmd!
+  " YAML / k8s manifests — always 2 spaces
+  autocmd FileType yaml,yml setlocal shiftwidth=2 softtabstop=2 expandtab
+  " Shell scripts
+  autocmd FileType sh,bash setlocal shiftwidth=2 softtabstop=2 expandtab
+  " Markdown — wrap at 80
+  autocmd FileType markdown setlocal textwidth=80 wrap
+  " TypeScript / JavaScript — 2 spaces, always
+  autocmd FileType typescript,typescriptreact,javascript,javascriptreact
+        \ setlocal shiftwidth=2 softtabstop=2 expandtab
+  " JSON (tsconfig, package.json, etc.) — 2 spaces
+  autocmd FileType json setlocal shiftwidth=2 softtabstop=2 expandtab
+  " Go — real tabs
+  autocmd FileType go setlocal noexpandtab shiftwidth=4 tabstop=4
+  " Trim trailing whitespace on save (except markdown)
+  autocmd BufWritePre * if &ft !=# 'markdown' | :%s/\s\+$//e | endif
+augroup END
+
+" ============================================================
+" TypeScript / JavaScript file extensions
+" ============================================================
+augroup ts_js_filetypes
+  autocmd!
+  autocmd BufNewFile,BufRead *.ts   setlocal filetype=typescript
+  autocmd BufNewFile,BufRead *.tsx  setlocal filetype=typescriptreact
+  autocmd BufNewFile,BufRead *.js   setlocal filetype=javascript
+  autocmd BufNewFile,BufRead *.jsx  setlocal filetype=javascriptreact
+  autocmd BufNewFile,BufRead *.mjs  setlocal filetype=javascript
+  autocmd BufNewFile,BufRead *.cjs  setlocal filetype=javascript
+  " package.json, tsconfig, etc.
+  autocmd BufNewFile,BufRead tsconfig*.json setlocal filetype=jsonc
+  autocmd BufNewFile,BufRead .eslintrc*     setlocal filetype=json
+  autocmd BufNewFile,BufRead .prettierrc*   setlocal filetype=json
+augroup END
+
+" ============================================================
+" File finding (no fzf needed)
+" ============================================================
+set path+=**
+set wildignore+=*/.git/*,*/node_modules/*,*/__pycache__/*,*.pyc
+
+" ============================================================
+" Leader
+" ============================================================
+let mapleader = " "
+
+" ============================================================
+" Buffer / window navigation
+" ============================================================
+nnoremap <Leader>b :ls<CR>:b<Space>
+nnoremap <Tab>     :bnext<CR>
+nnoremap <S-Tab>   :bprevious<CR>
+nnoremap <Leader>d :bd<CR>
+
+" Splits — open and jump
+nnoremap <Leader>v :vsplit<CR>
+nnoremap <Leader>s :split<CR>
+nnoremap <C-h>     <C-w>h
+nnoremap <C-j>     <C-w>j
+nnoremap <C-k>     <C-w>k
+nnoremap <C-l>     <C-w>l
+nnoremap <C-Left>  <C-w>h
+nnoremap <C-Right> <C-w>l
+
+" Resize splits with arrow keys
+nnoremap <Leader><Up>    :resize +5<CR>
+nnoremap <Leader><Down>  :resize -5<CR>
+nnoremap <Leader><Left>  :vertical resize -5<CR>
+nnoremap <Leader><Right> :vertical resize +5<CR>
+
+" ============================================================
+" File navigation
+" ============================================================
+nnoremap <Leader>e :Explore<CR>
+nnoremap <Leader>f :find<Space>
+
+" ============================================================
+" Quick editing
+" ============================================================
+" Stay in visual mode after indent
+vnoremap < <gv
+vnoremap > >gv
+
+" Move lines up/down
+nnoremap <A-j> :m .+1<CR>==
+nnoremap <A-k> :m .-2<CR>==
+vnoremap <A-j> :m '>+1<CR>gv=gv
+vnoremap <A-k> :m '<-2<CR>gv=gv
+
+" Y yanks to end of line (consistent with D, C)
+nnoremap Y y$
+
+" Paste without overwriting register
+xnoremap <Leader>p "_dP
+
+" Delete without yanking
+nnoremap <Leader>x "_d
+vnoremap <Leader>x "_d
+
+" ============================================================
+" Quick save / quit
+" ============================================================
+nnoremap <Leader>w :w<CR>
+nnoremap <Leader>q :q<CR>
+nnoremap <Leader>Q :qa!<CR>
+
+" ============================================================
+" Search / replace word under cursor
+" ============================================================
+nnoremap <Leader>r :%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>
+
+" ============================================================
+" Netrw (built-in file browser)
+" ============================================================
+let g:netrw_banner    = 0
+let g:netrw_liststyle = 3   " tree view
+let g:netrw_winsize   = 25
 
 
-"------------------------------------------------------------
-" Mappings {{{1
-"
-" Useful mappings
+" ============================================================
+" ALE — linting + formatting
+" ============================================================
+let g:ale_fix_on_save = 1
+let g:ale_lint_on_save = 1
+let g:ale_lint_on_text_changed = 'never'
+let g:ale_lint_on_insert_leave = 0
 
-" Map Y to act like D and C, i.e. to yank until EOL, rather than act as yy,
-" which is the default
-map Y y$
+let g:ale_fixers = {
+\  '*':               ['remove_trailing_lines', 'trim_whitespace'],
+\  'typescript':      ['prettier', 'eslint'],
+\  'typescriptreact': ['prettier', 'eslint'],
+\  'javascript':      ['prettier', 'eslint'],
+\  'javascriptreact': ['prettier', 'eslint'],
+\  'json':            ['prettier'],
+\  'go':              ['gofmt', 'goimports'],
+\  'python':          ['black', 'isort'],
+\  'yaml':            ['prettier'],
+\}
 
-" Map <C-L> (redraw screen) to also turn off search highlighting until the
-" next search
-nnoremap <C-L> :nohl<CR><C-L>
+let g:ale_use_global_executables = 0
+let g:ale_sign_error             = 'x'
+let g:ale_sign_warning           = '!'
+let g:ale_echo_msg_format        = '[%linter%] %s [%severity%]'
+let g:ale_virtualtext_cursor     = 'disabled'
 
-"------------------------------------------------------------
+nnoremap <Leader>an :ALENextWrap<CR>
+nnoremap <Leader>ap :ALEPreviousWrap<CR>
+nnoremap <Leader>af :ALEFix<CR>
+nnoremap <Leader>ai :ALEInfo<CR>
+nnoremap <Leader>ad :ALEDetail<CR>
 
+" ============================================================
+" coc.nvim — autocomplete + IntelliSense
+" ============================================================
+let g:coc_config_home = expand('~/.config/vim')
+" Tell ALE not to use tsserver since coc handles it
+let g:ale_linters = {
+\  'typescript':      ['eslint'],
+\  'typescriptreact': ['eslint'],
+\  'javascript':      ['eslint'],
+\  'javascriptreact': ['eslint'],
+\  'go':              ['golangci-lint', 'govet'],
+\  'python':          ['flake8', 'mypy'],
+\}
+
+" Tab to select autocomplete, CR to confirm
+inoremap <silent><expr> <Tab>
+      \ pumvisible() ? "\<C-n>" :
+      \ "\<Tab>"
+inoremap <silent><expr> <S-Tab> pumvisible() ? "\<C-p>" : "\<S-Tab>"
+inoremap <silent><expr> <CR> pumvisible() ? coc#_select_confirm() : "\<CR>"
+
+" Navigate diagnostics
+nmap <silent> [g <Plug>(coc-diagnostic-prev)
+nmap <silent> ]g <Plug>(coc-diagnostic-next)
+
+" Go to
+nmap <silent> gd <Plug>(coc-definition)
+nmap <silent> gy <Plug>(coc-type-definition)
+nmap <silent> gi <Plug>(coc-implementation)
+nmap <silent> gr <Plug>(coc-references)
+
+" Hover docs (K like man pages)
+nnoremap <silent> K :call CocActionAsync('doHover')<CR>
+
+" Rename symbol
+nmap <Leader>rn <Plug>(coc-rename)
+
+" Code actions (fix suggestions)
+nmap <Leader>ca <Plug>(coc-codeaction-cursor)
+vmap <Leader>ca <Plug>(coc-codeaction-selected)
+
+" Show all diagnostics
+nnoremap <silent> <Leader>cd :<C-u>CocList diagnostics<CR>
+
+" Highlight symbol under cursor on hold
+autocmd CursorHold * silent call CocActionAsync('highlight')
+
+" coc status in statusline
+set statusline=
+set statusline+=\ %f
+set statusline+=\ %m%r%h%w
+set statusline+=\ %{coc#status()}
+set statusline+=%=
+set statusline+=\ %y
+set statusline+=\ %{&fileencoding}
+set statusline+=\ %l:%c
+set statusline+=\ %p%%\
+
+" ============================================================
+" TypeScript / JavaScript shortcuts
+" ============================================================
+" console.log word under cursor
+nnoremap <Leader>cl yiwoConsole.log('<C-r>":', <C-r>");<Esc>
+" console.log visual selection
+vnoremap <Leader>cl yoconsole.log('<C-r>":', <C-r>");<Esc>
+
+" Jump to matching bracket/brace (useful in nested TS generics)
+nnoremap <Leader>% %
+
+" Fold by indent (great for deeply nested TS/JSX)
+nnoremap <Leader>zi :setlocal foldmethod=indent<CR>zR
+nnoremap <Leader>zs :setlocal foldmethod=syntax<CR>zR
+set foldlevelstart=99       " open all folds by default
+
+" ============================================================
+" Autocomplete popup colors
+" ============================================================
+augroup popup_colors
+  autocmd!
+  autocmd ColorScheme,VimEnter * call s:SetPopupColors()
+augroup END
+
+function! s:SetPopupColors()
+  " Popup menu background + text
+  highlight Pmenu      ctermbg=235 ctermfg=252 guibg=#1e1e2e guifg=#cdd6f4
+  " Selected item — bright so it stands out
+  highlight PmenuSel   ctermbg=33  ctermfg=0   guibg=#89b4fa guifg=#1e1e2e cterm=bold gui=bold
+  " Scrollbar
+  highlight PmenuSbar  ctermbg=238             guibg=#313244
+  highlight PmenuThumb ctermbg=245             guibg=#585b70
+  " coc float + selected
+  highlight CocFloating ctermbg=235            guibg=#1e1e2e
+  highlight CocMenuSel  ctermbg=33  ctermfg=0  guibg=#89b4fa guifg=#1e1e2e cterm=bold gui=bold
+endfunction
+
+call s:SetPopupColors()
+
+" ============================================================
+" Misc
+" ============================================================
+" Open vimrc quickly
+nnoremap <Leader>, :e $MYVIMRC<CR>
+
+" Source vimrc without restart
+nnoremap <Leader>. :source $MYVIMRC<CR>
+
+" Show current file path
+nnoremap <Leader>P :echo expand('%:p')<CR>
+
+" Create undo dir if missing
+if !isdirectory(expand('~/.vim/undo'))
+  call mkdir(expand('~/.vim/undo'), 'p')
+endif
