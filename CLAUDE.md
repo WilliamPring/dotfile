@@ -31,12 +31,12 @@ and the `.chezmoi*` files are templates).
 
 | Source file | Deploys to | Purpose |
 |------|------|---------|
-| `home/dot_zshrc` | `~/.zshrc` | Zsh: antidote plugins, vi mode, mise, zoxide, fzf, Starship |
+| `home/dot_zshrc` | `~/.zshrc` | Zsh: antidote plugins, vi mode, fzf (fd/bat previews) + fzf-tab, mise, zoxide, Starship |
 | `home/dot_zsh_plugins.txt` | `~/.zsh_plugins.txt` | antidote plugin list (order matters) |
 | `home/dot_zprofile` | `~/.zprofile` | Homebrew shellenv + mise shims for login shells |
 | `home/dot_vimrc` | `~/.vimrc` | Vim: 4-space default, ALE (lint/fix) + coc.nvim (LSP) |
 | `home/dot_tmux.conf` | `~/.tmux.conf` | tmux: prefix Ctrl-a, vim keys, TPM, resurrect/continuum |
-| `home/dot_xprofile` | `~/.xprofile` | X login: PATH (incl. mise shims) + monitor layout |
+| `home/dot_xprofile` | `~/.xprofile` | X login: PATH (incl. mise shims) + monitors (autorandr profile, else fixed xrandr) |
 | `home/dot_xinitrc` | `~/.xinitrc` | startx: sources .xprofile, launches i3 |
 | `home/dot_Xresources` | `~/.Xresources` | urxvt config |
 | `home/dot_config/i3/` | `~/.config/i3/` | Modular i3 config via `config.d/` (bind, startup, bar, color) |
@@ -46,6 +46,10 @@ and the `.chezmoi*` files are templates).
 | `home/dot_config/kitty/` | `~/.config/kitty/` | Kitty terminal |
 | `home/dot_config/vim/coc-settings.json` | `~/.config/vim/` | coc.nvim settings |
 | `home/dot_local/bin/executable_dots` | `~/.local/bin/dots` | Track/sync helper (scan, track, add, sync) |
+
+Linux desktop extras under `home/dot_config/`: picom (compositor, vsync only),
+gammastep (clock-based colour temperature), flameshot (screenshots; i3 `Print`).
+All three start from `i3/config.d/startup.conf` or binds.
 
 Also under `home/dot_config/`: i3status-rust, i3-resurrect, starship.toml, mpv,
 newsboat, easyeffects, patchbay, jack_mixer, keyboard (Via layouts), htop,
@@ -94,7 +98,12 @@ clone, show what will change, back up any file that would be overwritten to
 
 - Arch: add to `scripts/pkglist.txt` (official) or `scripts/pkglist-aur.txt`.
 - macOS: add to `scripts/Brewfile`.
-- Re-run the install script (or `topgrade` to update everything).
+- `home/.chezmoiscripts/run_onchange_after_install-packages.sh.tmpl` embeds a
+  hash of each list, so chezmoi re-runs `install.sh --packages-only` /
+  `install-mac.sh --packages-only` on `chezmoi apply` whenever a list changes.
+  The install scripts set `DOTFILES_SKIP_PACKAGE_HOOK=1` around their own apply
+  (they install packages themselves).
+- `topgrade` updates everything.
 
 ## System Stack
 

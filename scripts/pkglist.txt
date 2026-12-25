@@ -33,13 +33,15 @@ i3-wm
 i3lock
 i3status-rust
 xss-lock
-autorandr
+autorandr            # monitor profiles (see ~/.xprofile)
+picom                # compositor: no tearing at 144 Hz
+gammastep            # warmer screen in the evening
+flameshot            # screenshots: select, annotate, copy
 dex
 dunst
 feh
 xclip
 xdg-utils
-gnome-screenshot
 
 # --- fonts (i3 bar and i3status-rust use DejaVu + Font Awesome 6)
 noto-fonts
