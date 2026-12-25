@@ -17,27 +17,18 @@
 .config/patchbay
 .config/pavucontrol.ini
 .config/systemd
-.config/antigenrc
-.config/audio-mapper.carxp
 .config/Cemu
 .config/falkTX
 .config/lact
-.config/llama.cpp
 .config/mimeapps.list
 .config/pupgui
-.config/qBittorrent
 .config/QtProject
 .config/QtProject.conf
 .config/rncbc.org
-.config/rofi
-.config/tailscale
 .config/Thunar
 .config/user-dirs.dirs
 .config/user-dirs.locale
-.config/WiiUDownloader
-.config/will-linux.qpwgraph
 .config/xfce4
-.config/.xprofile
 # end of Linux-only list
 {{- end }}
 
@@ -54,6 +45,25 @@
 # ---------------------------------------------------------------------------
 .config/chezmoi
 .config/git/config.local
+
+# Old copies on the Arch box from before chezmoi, removed from the repo on purpose
+.config/.xprofile
+.config/antigenrc
+.config/audio-mapper.carxp
+.config/keyboard/keyboard
+.config/rofi
+.config/will-linux.qpwgraph
+.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-*
+
+# Personal: history, downloads, local network, telemetry IDs
+.config/apptray/launch_history.json
+.config/llama.cpp
+.config/nextjs-nodejs
+.config/qBittorrent
+.config/tailscale
+.config/WiiUDownloader
+**/*[Hh]istory*
+**/*known_hosts*
 
 # Accounts, tokens and keys
 .config/gh
@@ -101,4 +111,3 @@
 **/*.log
 **/*.db
 **/*.sqlite*
-**/*_history

@@ -66,7 +66,8 @@ review_reason() {
   if [ -L "$full" ]; then echo "symlink"; return; fi
   kb=$(du -sk "$full" | cut -f1)
   if [ "$kb" -gt "$MAX_KB" ]; then echo "large ($((kb / 1024)) MB)"; return; fi
-  n=$(find "$full" -type f | head -n $((MAX_FILES + 1)) | wc -l | tr -d ' ')
+  # Count only non-empty files: empty ones are placeholders, not settings.
+  n=$(find "$full" -type f -size +0 | head -n $((MAX_FILES + 1)) | wc -l | tr -d ' ')
   if [ "$n" -gt "$MAX_FILES" ]; then echo "over $MAX_FILES files"; return; fi
   if [ "$n" -eq 0 ]; then echo "empty"; return; fi
   while IFS= read -r -d '' f; do
