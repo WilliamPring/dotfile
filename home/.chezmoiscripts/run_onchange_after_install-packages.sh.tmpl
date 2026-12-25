@@ -1,0 +1,25 @@
+{{- /*
+  Installs packages whenever a package list changes, so adding a line to
+  scripts/pkglist.txt, pkglist-aur.txt or Brewfile and running `dots sync`
+  (or `chezmoi apply`) on the other machine installs it there too.
+  chezmoi re-runs this script only when its rendered text changes, which the
+  hashes below make happen exactly when a list changes. It renders empty
+  (and so doesn't run) on other systems.
+*/ -}}
+{{- $scripts := joinPath .chezmoi.workingTree "scripts" -}}
+{{- if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+# pkglist.txt     {{ include (joinPath $scripts "pkglist.txt") | sha256sum }}
+# pkglist-aur.txt {{ include (joinPath $scripts "pkglist-aur.txt") | sha256sum }}
+set -euo pipefail
+if [ -n "${DOTFILES_SKIP_PACKAGE_HOOK:-}" ]; then exit 0; fi
+echo "==> A package list changed: installing packages (asks for your sudo password)"
+exec {{ joinPath $scripts "install.sh" | quote }} --packages-only
+{{- else if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# Brewfile {{ include (joinPath $scripts "Brewfile") | sha256sum }}
+set -euo pipefail
+if [ -n "${DOTFILES_SKIP_PACKAGE_HOOK:-}" ]; then exit 0; fi
+echo "==> The Brewfile changed: running brew bundle"
+exec {{ joinPath $scripts "install-mac.sh" | quote }} --packages-only
+{{- end }}

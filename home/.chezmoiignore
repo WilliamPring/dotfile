@@ -7,8 +7,11 @@
 .Xresources
 .xinitrc
 .xprofile
+.config/autorandr
 .config/autostart
 .config/easyeffects
+.config/flameshot
+.config/gammastep
 .config/i3
 .config/i3-resurrect
 .config/i3status-rust
@@ -16,6 +19,7 @@
 .config/mpv
 .config/patchbay
 .config/pavucontrol.ini
+.config/picom
 .config/systemd
 .config/antigenrc
 .config/audio-mapper.carxp

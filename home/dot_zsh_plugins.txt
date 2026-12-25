@@ -12,6 +12,10 @@ zsh-users/zsh-completions path:src kind:fpath
 ohmyzsh/ohmyzsh path:lib/git.zsh
 ohmyzsh/ohmyzsh path:plugins/git
 
+# Tab completion in an fzf menu (settings in ~/.zshrc). Must load before
+# plugins that wrap widgets: autosuggestions, syntax-highlighting.
+Aloxaf/fzf-tab
+
 djui/alias-tips
 zsh-users/zsh-autosuggestions
 
