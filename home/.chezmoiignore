@@ -1,0 +1,24 @@
+# Paths (relative to ~) that chezmoi leaves alone on this machine.
+# This file is a template: the OS checks pick what each machine gets.
+
+{{- if ne .chezmoi.os "linux" }}
+# Linux desktop (X11, i3, PipeWire)
+.Xresources
+.xinitrc
+.xprofile
+.config/autostart
+.config/easyeffects
+.config/i3
+.config/i3-resurrect
+.config/i3status-rust
+.config/jack_mixer
+.config/mpv
+.config/patchbay
+.config/pavucontrol.ini
+.config/systemd
+{{- end }}
+
+{{- if ne .chezmoi.os "darwin" }}
+# macOS only
+.config/aerospace
+{{- end }}

@@ -1,0 +1,63 @@
+# Git repos chezmoi clones on `chezmoi apply` and pulls again once a week.
+# Force an update now with: chezmoi apply --refresh-externals
+
+# zsh plugin manager (plugin list: ~/.zsh_plugins.txt)
+[".antidote"]
+    type = "git-repo"
+    url = "https://github.com/mattmc3/antidote.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1"]
+    pull.args = ["--ff-only"]
+
+# tmux plugin manager (loads the plugins below; prefix + U updates them)
+[".tmux/plugins/tpm"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tpm.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1"]
+    pull.args = ["--ff-only"]
+
+# tmux plugins named in ~/.tmux.conf, cloned here so a new machine needs no
+# TPM install step. A plugin added later can also be installed with prefix + I.
+[".tmux/plugins/tmux-sensible"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tmux-sensible.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1"]
+    pull.args = ["--ff-only"]
+
+[".tmux/plugins/tmux-yank"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tmux-yank.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1"]
+    pull.args = ["--ff-only"]
+
+[".tmux/plugins/tmux-resurrect"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tmux-resurrect.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1"]
+    pull.args = ["--ff-only"]
+
+[".tmux/plugins/tmux-continuum"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tmux-continuum.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1"]
+    pull.args = ["--ff-only"]
+
+# Vim plugins (native packages: ~/.vim/pack/plugins/start)
+[".vim/pack/plugins/start/ale"]
+    type = "git-repo"
+    url = "https://github.com/dense-analysis/ale.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1"]
+    pull.args = ["--ff-only"]
+
+[".vim/pack/plugins/start/coc.nvim"]
+    type = "git-repo"
+    url = "https://github.com/neoclide/coc.nvim.git"
+    refreshPeriod = "168h"
+    clone.args = ["--depth", "1", "--branch", "release"]
+    pull.args = ["--ff-only"]

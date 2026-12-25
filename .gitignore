@@ -1,25 +1,15 @@
-# Claude Code settings (contains API keys/tokens)
+# Claude Code settings (may contain API keys/tokens)
 .claude/
-
-# Git identity (name + email - personal data)
-home/.gitconfig
 
 # Compiled/cache files
 *.zwc
 *.pyc
 __pycache__/
 
-# Newsboat database
-.config/newsboat/cache.db
-
-# EasyEffects runtime db (not config)
-.config/easyeffects/db/
-
-# i3status-rust backup
-.config/i3status-rust/bak
-
-# Yazi third-party flavors (external git repo, cloned by install.sh)
-.config/yazi/flavors/
+# Runtime data, never versioned
+**/newsboat/cache.db
+home/dot_config/easyeffects/db/
+home/dot_config/i3status-rust/bak
 
 # Backup files
 *.bak
