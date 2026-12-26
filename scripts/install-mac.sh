@@ -6,6 +6,8 @@
 # Usage: scripts/install-mac.sh [options]
 #   -y, --yes        don't ask before applying dotfiles
 #   --no-packages    skip Homebrew, only set up dotfiles and plugins
+#   --packages-only  only run brew bundle (what chezmoi runs by itself when
+#                    the Brewfile changes)
 #   -h, --help       show this help
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
@@ -34,6 +36,11 @@ install_packages() {
   info "Installing packages from scripts/Brewfile"
   brew bundle --file="$REPO/scripts/Brewfile"
 }
+
+if [ "$PACKAGES_ONLY" = 1 ]; then
+  install_packages
+  exit 0
+fi
 
 info "Setting up macOS from $REPO"
 if [ "$INSTALL_PACKAGES" = 1 ]; then install_packages; else load_brew; fi

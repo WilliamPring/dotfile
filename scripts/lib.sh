@@ -14,6 +14,7 @@ die()  { printf '%s[x]%s %s\n' "$RED" "$NC" "$*" >&2; exit 1; }
 # Set by parse_args; INSTALL_PACKAGES is read by the calling script.
 ASSUME_YES=0
 INSTALL_PACKAGES=1
+PACKAGES_ONLY=0
 
 # Print the comment block at the top of the calling script, minus the shebang.
 usage() { sed -n '2,/^[^#]/{/^#/s/^# \{0,1\}//p;}' "$0"; }
@@ -24,6 +25,7 @@ parse_args() {
     case "$arg" in
       -y|--yes)      ASSUME_YES=1 ;;
       --no-packages) INSTALL_PACKAGES=0 ;;
+      --packages-only) PACKAGES_ONLY=1 ;;
       -h|--help)     usage; exit 0 ;;
       *)             die "Unknown option: $arg (try --help)" ;;
     esac
@@ -80,7 +82,9 @@ apply_dotfiles() {
   [ -d "$backup" ] && info "Existing versions backed up to $backup"
 
   if confirm "Apply these changes to your home directory?"; then
-    chezmoi apply --force
+    # This script installs packages itself (or was told not to), so chezmoi's
+    # install-packages hook only records the package lists as done.
+    DOTFILES_SKIP_PACKAGE_HOOK=1 chezmoi apply --force
     info "Dotfiles applied."
   else
     warn "Skipped. Review with 'chezmoi diff', then run 'chezmoi apply'."

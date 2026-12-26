@@ -148,6 +148,17 @@ KEYBINDINGS.md             key reference
 
 ## Packages
 
+**New packages install themselves.** Add a line to `scripts/pkglist.txt`,
+`scripts/pkglist-aur.txt` or `scripts/Brewfile` and run `dots sync`. On each
+machine, the next `dots sync` (or `chezmoi apply`) sees the list changed and
+runs the installer's package step (asking for your sudo password on Arch).
+That step is `home/.chezmoiscripts/run_onchange_after_install-packages.sh.tmpl`;
+by hand it's `scripts/install.sh --packages-only` or
+`scripts/install-mac.sh --packages-only`. On Arch it does a full `pacman -Syu`
+first, as Arch expects.
+
+Removing a line doesn't uninstall anything: do that by hand.
+
 Arch lists are grouped by purpose with `#` comments. To find packages you've
 installed but not listed:
 
@@ -160,6 +171,25 @@ On macOS, `brew bundle check --file=scripts/Brewfile` shows what's missing and
 `brew bundle cleanup --file=scripts/Brewfile` what's installed but not listed.
 
 ## Notes
+
+- **Per-project environment variables**: put them in the project's `mise.toml`
+  and they load when you `cd` in and unload when you leave (no direnv needed).
+  Run `mise trust` once in the project.
+
+  ```toml
+  [env]
+  API_URL = "http://localhost:3000"
+  NODE_OPTIONS = "--max-old-space-size=4096"
+  ```
+
+- **Monitor profiles** (Arch): set the layout once (the `xrandr` line in
+  `~/.xprofile` or `arandr`), then `autorandr --save desk` and
+  `dots add --linux ~/.config/autorandr`. From then on autorandr applies the
+  right profile at login and when you plug screens in or out; with no saved
+  profile `.xprofile` falls back to the fixed layout.
+- **picom** (`home/dot_config/picom/`): compositor, for tearing only; full-screen
+  games skip it. **gammastep** (`home/dot_config/gammastep/`): warmer screen
+  19:00–7:00 by clock, no location needed; `pkill -USR1 gammastep` toggles it.
 
 - **i3** (`home/dot_config/i3/`): `config.d/` holds bind, startup, bar and color.
   Mod is Alt (`Mod1`).

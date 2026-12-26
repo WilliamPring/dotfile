@@ -51,7 +51,8 @@
 | `Mod+Shift+d` | apptray command runner |
 | `Mod+Shift+q` / `Mod+F4` | Kill window |
 | `Mod+m` | Toggle mute |
-| `Mod+Shift+p` | Screenshot (gnome-screenshot) |
+| `Mod+Shift+p` / `Print` | Screenshot an area (flameshot): drag, annotate, `Ctrl+C` copy / `Ctrl+S` save |
+| `Shift+Print` | Screenshot all screens to the clipboard |
 | `Mod+b` | Bitwarden → workspace 3 |
 | `Super+Mod+f` | Firefox |
 | `Super+Mod+m` | PCManFM → workspace 3 |
@@ -164,8 +165,10 @@ The shell runs in **vi mode**: `Esc` for normal mode, `i`/`a` back to insert.
 | `Up` / `Down` | Search history for what's typed so far |
 | `k` / `j` (normal mode) | Same, in normal mode |
 | `Ctrl-R` | Fuzzy history search (fzf) |
-| `Ctrl-T` | Fuzzy file picker (fzf) |
-| `Alt-C` | Fuzzy cd (fzf) |
+| `Ctrl-T` | Fuzzy file picker, with a `bat` preview (fzf) |
+| `Alt-C` | Fuzzy cd, with a folder-tree preview (fzf) |
+| `Tab` | Completions open in fzf (fzf-tab): type to filter, `Enter` picks, `<` / `>` switch groups |
+| `vim **<Tab>` | Fuzzy-pick a path for any command (fzf); skips .gitignore'd files |
 | `z <part>` | Jump to a frequent directory (zoxide) |
 
 ### Useful Aliases
