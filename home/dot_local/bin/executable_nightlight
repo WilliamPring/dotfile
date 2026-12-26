@@ -1,0 +1,88 @@
+#!/bin/sh
+# nightlight: turn gammastep's warm evening colours on or off.
+#
+#   nightlight            toggle (the same as: nightlight toggle)
+#   nightlight on | off
+#   nightlight status     exit 0 when it's on: for scripts and apptray
+#
+# "On" means gammastep is running: i3 starts it at login
+# (i3/config.d/startup.conf), so the night light is on by default, and off
+# lasts until you turn it back on or log in again. Turning it off stops
+# gammastep, which puts the screen's colours back as it exits. Settings
+# (temperatures, times) are in ~/.config/gammastep/config.ini.
+#
+# Bound to $mod+n in i3, clickable in the bar, and listed in apptray's Quick
+# settings (~/.config/apptray/apptray.conf). It tells the bar to redraw its
+# night light block, and shows a notification.
+#
+# On failure it prints the reason as the last line on stderr and exits 1:
+# apptray shows that line ("Night light failed: gammastep is not installed").
+
+set -u
+
+# i3status-rust redraws its night light block on SIGRTMIN+$BAR_SIGNAL:
+# keep it in step with `signal` in ~/.config/i3status-rust/config.toml.
+BAR_SIGNAL=4
+LOG="${XDG_STATE_HOME:-$HOME/.local/state}/nightlight.log"
+
+running() { pgrep -x -u "$(id -u)" gammastep >/dev/null 2>&1; }
+
+# tell: the bar redraws its block; a notification says what happened. In
+# the background, so a missing notification daemon can't hold us up.
+tell() {
+  pkill "-RTMIN+$BAR_SIGNAL" -x i3status-rs 2>/dev/null
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a nightlight -t 1500 -h string:x-dunst-stack-tag:nightlight "$1" >/dev/null 2>&1 &
+  fi
+}
+
+on() {
+  if running; then
+    return 0
+  fi
+  if ! command -v gammastep >/dev/null 2>&1; then
+    echo "gammastep is not installed" >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$LOG")"
+  setsid -f gammastep >"$LOG" 2>&1 </dev/null
+  # A bad config makes gammastep quit straight away: catch that here, so
+  # "on" never claims to have worked when it didn't.
+  sleep 0.3
+  if ! running; then
+    reason=$(grep -v '^[[:space:]]*$' "$LOG" 2>/dev/null | tail -n 1)
+    echo "gammastep stopped: ${reason:-see $LOG}" >&2
+    exit 1
+  fi
+  tell "Night light on"
+}
+
+off() {
+  if ! running; then
+    return 0
+  fi
+  pkill -x -u "$(id -u)" gammastep
+  # Wait for it to go, so `nightlight status` right after says off.
+  i=0
+  while running && [ "$i" -lt 20 ]; do
+    sleep 0.05
+    i=$((i + 1))
+  done
+  if running; then
+    echo "gammastep did not stop" >&2
+    exit 1
+  fi
+  tell "Night light off"
+}
+
+case "${1:-toggle}" in
+  toggle) if running; then off; else on; fi ;;
+  on) on ;;
+  off) off ;;
+  status) running ;;
+  -h | --help | help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)
+    echo "usage: nightlight [toggle|on|off|status]" >&2
+    exit 2
+    ;;
+esac
