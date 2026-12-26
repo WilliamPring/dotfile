@@ -38,32 +38,6 @@ setopt HIST_IGNORE_DUPS HIST_FIND_NO_DUPS HIST_SAVE_NO_DUPS
 setopt HIST_IGNORE_SPACE       # a leading space keeps a command out of history
 setopt HIST_REDUCE_BLANKS
 
-# ---- fzf: fuzzy search with previews ------------------------------------------
-# Ctrl-T files (preview with bat), Alt-C folders (preview as a tree), Ctrl-R
-# history, `vim **<Tab>` paths. fd lists the files, so it honours .gitignore
-# and skips node_modules and .git.
-export FZF_DEFAULT_OPTS='--height 40% --layout reverse'
-if (( $+commands[fd] )); then
-  export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
-  export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
-  export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
-  _fzf_compgen_path() { fd --hidden --follow --exclude .git . "$1"; }
-  _fzf_compgen_dir()  { fd --type d --hidden --follow --exclude .git . "$1"; }
-fi
-(( $+commands[bat] )) &&
-  export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:300 {}'"
-(( $+commands[eza] )) &&
-  export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {}'"
-
-# ---- fzf-tab: Tab opens completions in fzf (type to filter, < > switch groups)
-zstyle ':completion:*' menu no                      # fzf-tab draws the menu
-zstyle ':completion:*:descriptions' format '[%d]'   # group names, for < and >
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-zstyle ':fzf-tab:*' switch-group '<' '>'
-(( $+commands[eza] )) &&
-  zstyle ':fzf-tab:complete:(cd|__zoxide_z):*' fzf-preview 'eza -1 --color=always $realpath'
-[[ -n $TMUX ]] && zstyle ':fzf-tab:*' fzf-command ftb-tmux-popup   # popup inside tmux
-
 # ---- Tools (each line is skipped if the tool isn't installed) ----------------
 (( $+commands[mise] ))   && eval "$(mise activate zsh)"     # node, pnpm, python...
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"       # z <part-of-dir>

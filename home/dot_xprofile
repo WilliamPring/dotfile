@@ -5,16 +5,8 @@
 # your scripts, and mise shims so GUI apps find node, pnpm, python.
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 
-# Monitors. If autorandr has a saved profile for the screens plugged in, use it
-# (save one with `autorandr --save desk` once the layout is how you want it;
-# it also switches by itself when you plug screens in or out). Otherwise use
-# the desk layout: DisplayPort-2 primary at 144 Hz, DisplayPort-1 left,
-# DisplayPort-0 right.
-if command -v autorandr >/dev/null 2>&1 && [ -n "$(autorandr --detected 2>/dev/null)" ]; then
-  autorandr --change
-else
-  xrandr \
-    --output DisplayPort-2 --mode 2560x1440 --rate 144 --primary \
-    --output DisplayPort-1 --mode 2560x1440 --rate 59.95 --left-of DisplayPort-2 \
-    --output DisplayPort-0 --mode 2560x1440 --rate 59.95 --right-of DisplayPort-2
-fi
+# Monitors: DisplayPort-2 primary at 144 Hz, DisplayPort-1 left, DisplayPort-0 right.
+xrandr \
+  --output DisplayPort-2 --mode 2560x1440 --rate 144 --primary \
+  --output DisplayPort-1 --mode 2560x1440 --rate 59.95 --left-of DisplayPort-2 \
+  --output DisplayPort-0 --mode 2560x1440 --rate 59.95 --right-of DisplayPort-2
