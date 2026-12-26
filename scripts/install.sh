@@ -5,6 +5,8 @@
 # Usage: scripts/install.sh [options]
 #   -y, --yes        don't ask before applying dotfiles
 #   --no-packages    skip pacman/AUR, only set up dotfiles and plugins
+#   --packages-only  only install packages and enable services (what chezmoi
+#                    runs by itself when a package list changes)
 #   -h, --help       show this help
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
@@ -71,6 +73,24 @@ enable_services() {
   info "Enabling PipeWire user services"
   systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service \
     2>/dev/null || warn "PipeWire services will start after you log in again."
+
+  # Login screen, unless another display manager is already set up.
+  if [ ! -e /etc/systemd/system/display-manager.service ]; then
+    info "Enabling LightDM (login screen)"
+    sudo systemctl enable lightdm.service
+  fi
+  # NetworkManager, unless the network is already run by systemd-networkd or iwd
+  # on its own (two network managers fight).
+  if ! systemctl is-enabled --quiet NetworkManager.service 2>/dev/null &&
+     ! systemctl is-enabled --quiet systemd-networkd.service 2>/dev/null &&
+     ! systemctl is-enabled --quiet iwd.service 2>/dev/null; then
+    info "Enabling NetworkManager"
+    sudo systemctl enable NetworkManager.service
+  fi
+  # Re-applies the saved monitor profile after suspend (hotplug works without it).
+  if ! systemctl is-enabled --quiet autorandr.service 2>/dev/null; then
+    sudo systemctl enable autorandr.service 2>/dev/null || true
+  fi
 }
 
 check_apptray() {
@@ -78,6 +98,12 @@ check_apptray() {
     warn "apptray isn't at ~/repos/apptray/apptray: Mod+d, Mod+Tab and Mod+Shift+d do nothing until it is."
   fi
 }
+
+if [ "$PACKAGES_ONLY" = 1 ]; then
+  install_packages
+  enable_services
+  exit 0
+fi
 
 info "Setting up Arch from $REPO"
 if [ "$INSTALL_PACKAGES" = 1 ]; then install_packages; fi
