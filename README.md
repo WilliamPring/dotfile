@@ -140,6 +140,7 @@ home/                      chezmoi source (see .chezmoiroot)
   .chezmoi.toml.tmpl       per-machine questions
   .chezmoiignore           per-OS lists + never-track list
   dot_local/bin/executable_dots  → ~/.local/bin/dots
+  dot_local/bin/executable_nightlight → ~/.local/bin/nightlight (Linux)
   .chezmoiexternal.toml    git repos chezmoi clones
 background/background/     wallpapers
 scripts/                   install.sh, install-mac.sh, lib.sh, package lists
@@ -189,7 +190,12 @@ On macOS, `brew bundle check --file=scripts/Brewfile` shows what's missing and
   profile `.xprofile` falls back to the fixed layout.
 - **picom** (`home/dot_config/picom/`): compositor, for tearing only; full-screen
   games skip it. **gammastep** (`home/dot_config/gammastep/`): warmer screen
-  19:00–7:00 by clock, no location needed; `pkill -USR1 gammastep` toggles it.
+  19:00–7:00 by clock, no location needed. `nightlight` turns it off and on
+  again: `$mod+n`, a click on the moon in the bar, or Night light in apptray.
+- **Quick settings** (`home/dot_config/apptray/apptray.conf`, `[actions]`):
+  night light, do not disturb, mute, the desk monitor profile and a
+  screenshot, on apptray's System tab (`$mod+Shift+e`) and in its search.
+  `Shift+Enter` flips one without closing apptray.
 
 - **i3** (`home/dot_config/i3/`): `config.d/` holds bind, startup, bar and color.
   Mod is Alt (`Mod1`).

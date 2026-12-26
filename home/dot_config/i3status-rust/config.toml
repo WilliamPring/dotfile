@@ -38,6 +38,19 @@ format = " $icon_swap $swap_used_percents.eng(w:2) "
 block = "memory"
 format = " $icon U:$mem_used.eng(w:2) A:$mem_avail.eng(w:2) "
 
+# Night light: on while gammastep runs. Click to toggle. nightlight redraws
+# it at once with SIGRTMIN+4, so keep `signal` in step with BAR_SIGNAL in
+# ~/.local/bin/nightlight; the interval only catches changes made elsewhere.
+[[block]]
+block = "custom"
+command = "if nightlight status; then printf '%s\\n' '{\"text\":\"\\uf186 on\",\"state\":\"Info\"}'; else printf '%s\\n' '{\"text\":\"\\uf186 off\",\"state\":\"Idle\"}'; fi"
+json = true
+signal = 4
+interval = 60
+[[block.click]]
+button = "left"
+cmd = "nightlight toggle"
+
 [[block]]
 block = "sound"
 [[block.click]]

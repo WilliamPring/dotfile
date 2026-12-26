@@ -46,10 +46,14 @@ and the `.chezmoi*` files are templates).
 | `home/dot_config/kitty/` | `~/.config/kitty/` | Kitty terminal |
 | `home/dot_config/vim/coc-settings.json` | `~/.config/vim/` | coc.nvim settings |
 | `home/dot_local/bin/executable_dots` | `~/.local/bin/dots` | Track/sync helper (scan, track, add, sync) |
+| `home/dot_local/bin/executable_nightlight` | `~/.local/bin/nightlight` | gammastep on/off/status (Linux): i3 `$mod+n`, bar block, apptray |
+| `home/dot_config/apptray/apptray.conf` | `~/.config/apptray/apptray.conf` | apptray theme, keys, `[actions]` quick settings (Linux) |
 
 Linux desktop extras under `home/dot_config/`: picom (compositor, vsync only),
-gammastep (clock-based colour temperature), flameshot (screenshots; i3 `Print`).
-All three start from `i3/config.d/startup.conf` or binds.
+gammastep (clock-based colour temperature; `nightlight` toggles it), flameshot
+(screenshots; i3 `Print`). All three start from `i3/config.d/startup.conf` or
+binds. The night light bar block redraws on SIGRTMIN+4 (`signal = 4` in
+i3status-rust, `BAR_SIGNAL` in `nightlight`): keep the two in step.
 
 Also under `home/dot_config/`: i3status-rust, i3-resurrect, starship.toml, mpv,
 newsboat, easyeffects, patchbay, jack_mixer, keyboard (Via layouts), htop,

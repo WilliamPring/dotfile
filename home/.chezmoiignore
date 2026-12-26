@@ -42,6 +42,8 @@
 .config/will-linux.qpwgraph
 .config/xfce4
 .config/.xprofile
+.config/apptray
+.local/bin/nightlight
 # end of Linux-only list
 {{- end }}
 

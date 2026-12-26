@@ -39,6 +39,7 @@ gammastep            # warmer screen in the evening
 flameshot            # screenshots: select, annotate, copy
 dex
 dunst
+libnotify            # notify-send (nightlight)
 feh
 xclip
 xdg-utils
