@@ -15,6 +15,8 @@
 .config/i3
 .config/i3-resurrect
 .config/i3status-rust
+.config/apptray
+.local/bin/nightlight
 .config/jack_mixer
 .config/mpv
 .config/patchbay
@@ -42,8 +44,6 @@
 .config/will-linux.qpwgraph
 .config/xfce4
 .config/.xprofile
-.config/apptray
-.local/bin/nightlight
 # end of Linux-only list
 {{- end }}
 
