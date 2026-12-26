@@ -306,8 +306,18 @@ cmd_sync() {
   local msg=${1:-"sync from $THIS_OS $(date +%Y-%m-%d)"}
   cd "$REPO"
 
+  # Copy only files you edited since chezmoi last wrote them (first status
+  # column). A file that differs only because the repo moved ahead (say, after
+  # a manual `git pull`) is left for `chezmoi apply` to update, not copied back
+  # over the newer version.
   info "Copying your edits to tracked files into the repo"
-  chezmoi re-add
+  local line edited=0
+  while IFS= read -r line; do
+    [ "${line:0:1}" = M ] || continue
+    chezmoi re-add "$HOME/${line:3}"
+    edited=$((edited + 1))
+  done < <(chezmoi status --exclude externals,scripts)
+  [ "$edited" -gt 0 ] && info "Saved $edited edited file(s)."
 
   git add -A
   if ! git diff --cached --quiet; then
