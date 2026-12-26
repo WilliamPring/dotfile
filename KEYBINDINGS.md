@@ -49,13 +49,15 @@
 | `Mod+d` | apptray (app launcher) |
 | `Mod+Tab` | apptray window switcher |
 | `Mod+Shift+d` | apptray command runner |
+| `Mod+Shift+e` | apptray System tab, on Lock screen: quick settings, then lock / suspend / log out / reboot / shut down (log out, reboot and shut down ask twice) |
+| `Mod+n` | Night light (gammastep) on / off; also click it in the bar |
 | `Mod+Shift+q` / `Mod+F4` | Kill window |
-| `Mod+m` | Toggle mute |
+| `Mod+m` | Toggle mute (`wpctl`) |
 | `Mod+Shift+p` / `Print` | Screenshot an area (flameshot): drag, annotate, `Ctrl+C` copy / `Ctrl+S` save |
 | `Shift+Print` | Screenshot all screens to the clipboard |
 | `Mod+b` | Bitwarden → workspace 3 |
 | `Super+Mod+f` | Firefox |
-| `Super+Mod+m` | PCManFM → workspace 3 |
+| `Super+Mod+m` | Thunar → workspace 3 |
 | `Mod+;` | Scratchpad show |
 | `Mod+Ctrl+Shift+;` | Move to scratchpad |
 | `Mod+Ctrl+Shift+l` | Lock screen (i3lock) |
@@ -64,7 +66,6 @@
 | `Mod+Shift+b` | Toggle i3 bar |
 | `Mod+Shift+c` | Reload i3 config |
 | `Mod+Shift+r` | Restart i3 |
-| `Mod+Shift+e` | Exit i3 |
 
 ---
 
