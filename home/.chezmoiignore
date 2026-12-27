@@ -33,6 +33,7 @@
 .config/user-dirs.dirs
 .config/user-dirs.locale
 .config/xfce4
+.config/simple-update-notifier
 # end of Linux-only list
 {{- end }}
 
