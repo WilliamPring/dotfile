@@ -63,6 +63,8 @@
 # Personal: history, downloads, local network, telemetry IDs
 .config/apptray/launch_history.json
 .config/llama.cpp
+.config/LM Studio
+.config/LM-Studio
 .config/nextjs-nodejs
 .config/qBittorrent
 .config/tailscale
@@ -80,6 +82,7 @@
 .config/configstore
 .config/Bitwarden
 .config/Bitwarden CLI
+.config/monero-project
 .config/Mullvad VPN
 .config/keybase
 .config/sops
@@ -102,17 +105,31 @@
 .config/Signal
 .config/Element
 .config/Electron
+.config/Hermes
 .config/obsidian
 .config/Postman
 .config/copyq
+.config/vesktop
+.config/Vencord 
 
 # App state and caches
 .config/coc
 .config/dconf
+.config/go
+.config/google-chrome-for-testing
+.config/gtk-3.0
+.config/gtk-4.0
+.config/libreoffice
 .config/libvirt
+.config/newsboat
 .config/pulse
+.config/ryujinx-git
 .config/session
+.config/switch
+.config/StardewValley
+.config/antigenrc.zwc
 **/[Cc]ache
 **/*.log
 **/*.db
 **/*.sqlite*
+.config/yay
