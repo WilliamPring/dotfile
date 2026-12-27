@@ -15,6 +15,17 @@
 	autoSetupRemote = true
 [fetch]
 	prune = true
+[pull]
+	rebase = true            # `git pull` replays your commits on top; no merge commits
+[rebase]
+	autoStash = true         # stash uncommitted changes around a rebase, then restore them
+	updateRefs = true        # rebasing a stack of branches moves the ones in the middle too
+[branch]
+	sort = -committerdate    # `git branch`: most recently worked-on first
+[commit]
+	verbose = true           # show the diff under the message while you write it
+[help]
+	autocorrect = prompt     # `git stauts` offers to run `git status`
 [rerere]
 	enabled = true
 [diff]
