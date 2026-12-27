@@ -9,6 +9,10 @@ path=("$HOME/.local/bin" $path)       # your own scripts win over system ones
 # ---- Plugins -----------------------------------------------------------------
 # antidote loads ~/.zsh_plugins.txt. chezmoi clones it (.chezmoiexternal.toml);
 # the clone here is a fallback for machines set up without chezmoi.
+# Faded suggestions: your history first; with no history match, the first tab
+# completion (`docker com` → `docker compose`). Read by zsh-autosuggestions at load.
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
 [[ -r ~/.antidote/antidote.zsh ]] ||
   git clone --quiet --depth=1 https://github.com/mattmc3/antidote.git ~/.antidote
 if [[ -r ~/.antidote/antidote.zsh ]]; then

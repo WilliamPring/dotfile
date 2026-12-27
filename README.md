@@ -53,6 +53,7 @@ need either directly. Run it from any folder.
 ```bash
 dots status          # what you changed, what's not pushed, what's untracked
 dots sync            # save edits → commit → pull the other machine's → apply → push
+dots edit ~/.zshrc   # edit the repo copy in $EDITOR, then apply it to ~
 dots scan            # list configs in ~/.config that aren't tracked yet
 dots track           # go through them and pick which to track
 dots add ~/.config/x # track one thing (any path in ~)
@@ -68,8 +69,13 @@ then run `dots sync`. That copies your edits into the repo, commits, pulls
 anything new from the other machine, applies it, and pushes. Run `dots sync` on
 the other machine to get the change.
 
+If the sync would add files that are new to the repo, `dots sync` lists them
+and asks first (the repo is public). Answer no and they're left out of the
+commit; `dots sync -y` skips the question. Edits to files already tracked
+never ask.
+
 Don't edit `~/.config/git/config` directly: it's generated from
-`home/dot_config/git/config.tmpl`. Use `chezmoi edit ~/.config/git/config`, or
+`home/dot_config/git/config.tmpl`. Use `dots edit ~/.config/git/config`, or
 put machine-only settings in `~/.config/git/config.local`.
 
 ### Tracking a new app

@@ -8,7 +8,11 @@
 #                          track specific files or folders; an OS flag keeps them
 #                          off the other machine
 #   dots forget PATH...    stop tracking (your file stays where it is)
-#   dots sync [MESSAGE]    save your edits into the repo, commit, pull, apply, push
+#   dots sync [-y] [MESSAGE]
+#                          save your edits into the repo, commit, pull, apply, push;
+#                          asks before committing files new to the repo (-y: don't ask)
+#   dots edit [PATH...]    edit a tracked file's repo copy, then apply it to ~
+#                          (use this for templates such as ~/.config/git/config)
 #   dots diff              what `chezmoi apply` would change in ~
 #   dots cd                open a shell in the repo
 #
@@ -304,6 +308,10 @@ cmd_status() {
 }
 
 cmd_sync() {
+  local assume_yes=0
+  case "${1:-}" in
+    -y|--yes) assume_yes=1; shift ;;
+  esac
   local msg=${1:-"sync from $THIS_OS $(date +%Y-%m-%d)"}
   cd "$REPO"
 
@@ -321,6 +329,29 @@ cmd_sync() {
   [ "$edited" -gt 0 ] && info "Saved $edited edited file(s)."
 
   git add -A
+
+  # Files new to the repo get a look before they're committed: the repo is
+  # public, and `dots track --all` once pulled in leftovers and personal files.
+  # Edits and deletions of files already in the repo go through without asking.
+  local new=() f answer
+  while IFS= read -r f; do
+    new+=("$f")
+  done < <(git diff --cached --name-only --diff-filter=A)
+  if [ ${#new[@]} -gt 0 ] && [ "$assume_yes" = 0 ]; then
+    echo "New files for the repo (${#new[@]}). It's public: check none are personal or leftovers."
+    printf '  %s\n' "${new[@]}"
+    printf 'Commit them? [y]es, [N]o (leave them out of this commit): '
+    { read -r answer </dev/tty; } 2>/dev/null || answer=n
+    case "$answer" in
+      [Yy]*) ;;
+      *)
+        git reset -q -- "${new[@]}"
+        warn "Left out ${#new[@]} new file(s). They're still in $REPO, uncommitted; chezmoi still applies them on this machine."
+        warn "Keep them: 'dots sync' again and answer y. Drop them: 'dots forget PATH' (your file in ~ stays)."
+        ;;
+    esac
+  fi
+
   if ! git diff --cached --quiet; then
     git status --short | sed 's/^/  /'
     git commit -q -m "$msg"
@@ -355,6 +386,7 @@ case "${1:-help}" in
   add)    shift; cmd_add "$@" ;;
   forget) shift; cmd_forget "$@" ;;
   sync)   shift; cmd_sync "$@" ;;
+  edit)   shift; chezmoi edit --apply "$@" ;;
   diff)   shift; chezmoi diff "$@" ;;
   cd)     chezmoi cd ;;
   help|-h|--help) usage ;;

@@ -21,6 +21,7 @@ scripts/lib.sh             → helpers shared by both install scripts
 scripts/pkglist.txt        → official Arch packages (one per line, # comments)
 scripts/pkglist-aur.txt    → AUR packages
 scripts/Brewfile           → macOS packages
+.github/workflows/check.yml → CI: shellcheck + chezmoi dry-run apply (Linux, macOS)
 ```
 
 chezmoi naming: `dot_` becomes a leading `.`, `executable_` sets +x, and a
@@ -45,7 +46,7 @@ and the `.chezmoi*` files are templates).
 | `home/dot_config/aerospace/` | `~/.config/aerospace/` | macOS tiling WM, keys mirror i3 |
 | `home/dot_config/kitty/` | `~/.config/kitty/` | Kitty terminal |
 | `home/dot_config/vim/coc-settings.json` | `~/.config/vim/` | coc.nvim settings |
-| `home/dot_local/bin/executable_dots` | `~/.local/bin/dots` | Track/sync helper (scan, track, add, sync) |
+| `home/dot_local/bin/executable_dots` | `~/.local/bin/dots` | Track/sync helper (scan, track, add, sync, edit) |
 
 Linux desktop extras under `home/dot_config/`: picom (compositor, vsync only),
 gammastep (clock-based colour temperature), flameshot (screenshots; i3 `Print`).
@@ -63,7 +64,8 @@ chezmoi + git; README.md documents it for the user.
 ### Changing a dotfile
 
 Edit the live file, then `dots sync` (chezmoi re-add → git commit → pull
---rebase → chezmoi apply → push). Or edit in the repo and `chezmoi apply`.
+--rebase → chezmoi apply → push). `dots sync` asks before committing files new
+to the repo (`-y` skips). Or `dots edit <file>` (chezmoi edit --apply).
 `~/.config/git/config` is a template: edit `home/dot_config/git/config.tmpl`.
 
 ### Tracking a new file

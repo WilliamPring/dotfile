@@ -1,0 +1,46 @@
+# Checks every push and pull request:
+#   shellcheck  the install scripts, `dots` and the other shell scripts
+#   chezmoi     renders every template and does a dry-run apply on Linux and
+#               macOS, so a broken template or ignore rule fails here, not on
+#               a machine. Nothing is written; plugin repos aren't cloned.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          find scripts home -type f \( -name '*.sh' -o -name 'executable_dots' -o -name 'executable_nightlight' \) \
+            ! -name '*.tmpl' -print0 | xargs -0 -t shellcheck
+
+  chezmoi:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install chezmoi
+        run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+      - name: chezmoi init (same answers prompt as scripts/lib.sh)
+        run: |
+          "$HOME/.local/bin/chezmoi" init --source "$GITHUB_WORKSPACE" \
+            --promptString "Git name (user.name)=CI" \
+            --promptString "Git email for this machine (user.email)=ci@example.invalid"
+      - name: chezmoi apply --dry-run
+        run: |
+          "$HOME/.local/bin/chezmoi" apply --dry-run --verbose --exclude externals
+      - name: Files this OS would get
+        run: |
+          "$HOME/.local/bin/chezmoi" managed --exclude externals
