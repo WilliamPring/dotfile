@@ -37,6 +37,21 @@ install_packages() {
   brew bundle --file="$REPO/scripts/Brewfile"
 }
 
+check_dev_tools() {
+  # Informational only: Flutter desktop/iOS builds need Xcode, which comes
+  # from the App Store (sign-in required) — there is nothing to script here.
+  if ! command -v flutter >/dev/null 2>&1; then
+    info "flutter isn't on PATH yet — open a new terminal; if it's still"
+    info "missing: brew reinstall --cask flutter"
+  fi
+  if [ ! -d /Applications/Xcode.app ]; then
+    info "Xcode is not installed; 'flutter run -d macos' and iOS builds need it:"
+    info "  1. install Xcode from the App Store (or developer.apple.com/download)"
+    info "  2. sudo xcode-select --switch /Applications/Xcode.app"
+    info "  3. sudo xcodebuild -runFirstLaunch && sudo xcodebuild -license accept"
+  fi
+}
+
 if [ "$PACKAGES_ONLY" = 1 ]; then
   install_packages
   exit 0
@@ -47,6 +62,7 @@ if [ "$INSTALL_PACKAGES" = 1 ]; then install_packages; else load_brew; fi
 apply_dotfiles
 setup_runtimes
 set_login_shell
+check_dev_tools
 
 echo
 info "Done. Open a new terminal (kitty) to load the new shell."

@@ -40,6 +40,13 @@ Both scripts are safe to re-run, and both:
 Arch also copies wallpapers to `/media/background` and enables the PipeWire
 user services.
 
+### Flutter projects (e.g. yomari)
+
+On macOS the Brewfile installs the Flutter SDK and CocoaPods; Xcode itself
+comes from the App Store and `scripts/install-mac.sh` warns if it is missing.
+On Arch the yomari repo vendors its own SDK in `.flutter/` (gitignored), so a
+fresh machine needs that download once.
+
 Options: `--yes` (don't ask), `--no-packages` (dotfiles only), `--help`.
 
 Vim installs its coc extensions (tsserver, json, pyright, go) the first time

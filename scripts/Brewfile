@@ -34,6 +34,11 @@ brew "wget"
 brew "yq"
 brew "zoxide"
 
+# --- Flutter development (e.g. ~/repos/project/yomari)
+brew "cocoapods"       # pod tooling for iOS/macOS Flutter builds
+cask "flutter"         # SDK; the cask can lag stable by a patch — run
+                       # `flutter doctor` after install; yomari CI pins 3.50.4
+
 # --- files
 brew "yazi"
 brew "imagemagick"
